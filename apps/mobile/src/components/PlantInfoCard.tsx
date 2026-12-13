@@ -7,7 +7,9 @@
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { generateAndStoreCareProfile } from "../lib/care-profile-io";
-import { RADIUS, type Tokens } from "../lib/theme";
+import { Leaf } from "lucide-react-native";
+import { Disclosure } from "./Disclosure";
+import type { Tokens } from "../lib/theme";
 import { monthsLabel, parseStoredCareProfile } from "../lib/watering";
 import { useLocalEngine } from "./LocalEngineProvider";
 
@@ -75,8 +77,7 @@ export function PlantInfoCard({ plant, t, onProfileGenerated }: Props) {
   rows.push(["Indoors", profile.indoor_ok ? "Thrives indoors" : "Better outdoors"]);
 
   return (
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-      <Text style={[styles.label, { color: t.sub }]}>Plant info</Text>
+    <Disclosure title="Plant info" icon={Leaf}>
       {rows.map(([key, value]) => (
         <View key={key} style={styles.row}>
           <Text style={[styles.key, { color: t.sub }]}>{key}</Text>
@@ -102,18 +103,11 @@ export function PlantInfoCard({ plant, t, onProfileGenerated }: Props) {
           </Text>
         </Pressable>
       </View>
-    </View>
+    </Disclosure>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: RADIUS,
-    borderWidth: 1,
-    padding: 16,
-    gap: 10,
-  },
-  label: { fontSize: 13, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.4 },
   row: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
   key: { fontSize: 14 },
   value: { fontSize: 14, fontWeight: "600", flexShrink: 1, textAlign: "right" },

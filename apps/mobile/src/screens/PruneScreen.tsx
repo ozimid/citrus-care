@@ -1,4 +1,5 @@
 import { Bell, Camera, Check, ChevronLeft, CircleCheck, Image as Gallery, Mail, Play, RotateCcw, Scissors } from "lucide-react-native";
+import { OrchardButton } from "../components/OrchardButton";
 import { IconLabel } from "../components/IconLabel";
 import * as Application from "expo-application";
 import * as ImagePicker from "expo-image-picker";
@@ -409,10 +410,12 @@ export function PruneScreen({ plant, onClose, onChanged }: Props) {
           ) : null}
         </View>
 
+        {pack.key === "citrus" && !busy && <OrchardButton mode="prune" />}
+
         {/* Renders nothing once the model is ready. Without it the only way out
             of "AI isn't set up" is a sentence pointing at a tab this modal
             cannot reach — after the walk to the plant and the photo. */}
-        <LocalEngineSetupCard />
+        <LocalEngineSetupCard compact />
 
         {record && !busy ? (
           <>

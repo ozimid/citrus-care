@@ -80,12 +80,12 @@ export interface PlantListItem {
   walkOrder: number | null;
 }
 
-/** Mirrors the web PlantCard sub-label: Type · species · cultivar (or "Unknown cultivar") · location. */
+/** Keep the compact plant summary limited to known details. */
 export function plantSubLabel(row: PlantRow): string {
   const typeLabel = row.plant_type
     ? row.plant_type.charAt(0).toUpperCase() + row.plant_type.slice(1)
     : "";
-  return [typeLabel, row.species, row.cultivar ?? "Unknown cultivar", row.location]
+  return [typeLabel, row.species, row.cultivar, row.location]
     .filter((v): v is string => typeof v === "string" && v.length > 0)
     .join(" · ");
 }

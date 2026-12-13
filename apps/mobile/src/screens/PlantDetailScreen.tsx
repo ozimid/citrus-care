@@ -1,4 +1,5 @@
-import { Camera, ChevronLeft, TriangleAlert } from "lucide-react-native";
+import { Camera, ChevronLeft, Settings2, TriangleAlert } from "lucide-react-native";
+import { Disclosure } from "../components/Disclosure";
 import { IconLabel } from "../components/IconLabel";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import {
@@ -21,6 +22,7 @@ import { QuarantineCard } from "../components/QuarantineCard";
 import { PlantInfoCard } from "../components/PlantInfoCard";
 import { PlantTagsCard } from "../components/PlantTagsCard";
 import { PlantToolsCard } from "../components/PlantToolsCard";
+import { HealthRing } from "../components/HealthRing";
 import { WateringCard } from "../components/WateringCard";
 import { bandColor, healthBand } from "../lib/health";
 import {
@@ -249,7 +251,7 @@ export function PlantDetailScreen({ plantId, onClose, onChanged }: Props) {
         </Pressable>
         <View style={styles.headerText}>
           <View style={styles.headingRow}>
-            <Text style={[styles.heading, { color: t.text }]} numberOfLines={1}>
+            <Text style={[styles.heading, { color: t.text }]} numberOfLines={2}>
               {plant?.name ?? " "}
             </Text>
             {/* F39 (D-W4): the number on the stake, and the flag when the
@@ -275,7 +277,7 @@ export function PlantDetailScreen({ plantId, onClose, onChanged }: Props) {
             </Text>
           ) : null}
         </View>
-        <HealthRing score={latest?.score ?? null} t={t} scheme={scheme} />
+        <HealthRing score={latest?.score ?? null} scheme={scheme} />
       </View>
 
       {error ? <Text style={[styles.errorBanner, { color: t.danger }]}>{error}</Text> : null}
@@ -296,15 +298,6 @@ export function PlantDetailScreen({ plantId, onClose, onChanged }: Props) {
 
           <QuarantineCard plant={plant} t={t} scheme={scheme} />
 
-          {/* F20 — weather-aware watering. Renders from the plant row's care
-              profile + the ZIP's cached forecast; degrades to a hint (no ZIP)
-              or a retry (no profile) rather than an error. */}
-          <WateringCard plant={plant} createdAt={plant.created_at} t={t} onProfileGenerated={load} />
-
-          {/* F37 — the AI-generated plant reference (difficulty, light, temps,
-              size, seasons). Renders only once a care profile exists. */}
-          <PlantInfoCard plant={plant} t={t} onProfileGenerated={load} />
-
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Assess this plant"
@@ -319,6 +312,15 @@ export function PlantDetailScreen({ plantId, onClose, onChanged }: Props) {
           {/* F38 + F23 — the two per-plant on-device tools (ask / prune). */}
           <PlantToolsCard plant={plant} t={t} onChanged={load} />
 
+          {/* F20 — weather-aware watering. Renders from the plant row's care
+              profile + the ZIP's cached forecast; degrades to a hint (no ZIP)
+              or a retry (no profile) rather than an error. */}
+          <WateringCard plant={plant} createdAt={plant.created_at} t={t} onProfileGenerated={load} />
+
+          {/* F37 — the AI-generated plant reference (difficulty, light, temps,
+              size, seasons). Renders only once a care profile exists. */}
+          <PlantInfoCard plant={plant} t={t} onProfileGenerated={load} />
+
           {/* F39 (D-W4) — how a walk photo finds this plant: stake number,
               bound codes, tag photo, tag-missing flag. */}
           <PlantTagsCard
@@ -331,29 +333,31 @@ export function PlantDetailScreen({ plantId, onClose, onChanged }: Props) {
             }}
           />
 
-          <View style={styles.secondaryRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Edit plant"
-              onPress={() => setEditing(true)}
-              style={[styles.secondary, { borderColor: t.border, backgroundColor: t.card }]}
-            >
-              <Text style={[styles.secondaryText, { color: t.text }]}>Edit</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Delete plant"
-              disabled={deleting}
-              onPress={confirmDelete}
-              style={[styles.secondary, { borderColor: t.danger, opacity: deleting ? 0.6 : 1 }]}
-            >
-              {deleting ? (
-                <ActivityIndicator color={t.danger} />
-              ) : (
-                <Text style={[styles.secondaryText, { color: t.danger }]}>Delete</Text>
-              )}
-            </Pressable>
-          </View>
+          <Disclosure title="Manage plant" icon={Settings2}>
+            <View style={styles.secondaryRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Edit plant"
+                onPress={() => setEditing(true)}
+                style={[styles.secondary, { borderColor: t.border, backgroundColor: t.card }]}
+              >
+                <Text style={[styles.secondaryText, { color: t.text }]}>Edit</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Delete plant"
+                disabled={deleting}
+                onPress={confirmDelete}
+                style={[styles.secondary, { borderColor: t.danger, opacity: deleting ? 0.6 : 1 }]}
+              >
+                {deleting ? (
+                  <ActivityIndicator color={t.danger} />
+                ) : (
+                  <Text style={[styles.secondaryText, { color: t.danger }]}>Delete</Text>
+                )}
+              </Pressable>
+            </View>
+          </Disclosure>
 
           {/* F39: this plant's photos still waiting for analysis (hidden when
               none). Not timeline rows — nothing is scored yet. */}
@@ -374,14 +378,9 @@ export function PlantDetailScreen({ plantId, onClose, onChanged }: Props) {
             />
           ) : null}
 
-          <Text style={[styles.sectionTitle, { color: t.sub }]}>TIMELINE</Text>
+          <Text style={[styles.sectionTitle, { color: t.sub }]}>Timeline</Text>
           {timeline.length === 0 ? (
-            <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-              <Text style={[styles.emptyTitle, { color: t.text }]}>No assessments yet</Text>
-              <Text style={[styles.emptyBody, { color: t.sub }]}>
-                Capture your first photo to see this plant's health history here.
-              </Text>
-            </View>
+            <Text style={[styles.emptyBody, { color: t.sub }]}>No assessments yet</Text>
           ) : (
             timeline.map((entry, i) => (
               <Fragment key={entry.id}>
@@ -550,37 +549,6 @@ function TimelineRowCard({
   );
 }
 
-function HealthRing({
-  score,
-  t,
-  scheme,
-}: {
-  score: number | null;
-  t: Tokens;
-  scheme: "light" | "dark";
-}) {
-  if (score === null) {
-    return (
-      <View
-        accessibilityLabel="No assessments yet"
-        style={[styles.ring, { borderColor: t.border, borderStyle: "dashed" }]}
-      >
-        <Text style={[styles.ringText, { color: t.sub }]}>–</Text>
-      </View>
-    );
-  }
-  const band = healthBand(score);
-  const color = bandColor(band.key, scheme);
-  return (
-    <View
-      accessibilityLabel={`Health ${score}, ${band.label}`}
-      style={[styles.ring, { borderColor: color }]}
-    >
-      <Text style={[styles.ringText, { color }]}>{score}</Text>
-    </View>
-  );
-}
-
 /** Web badge colors: Better emerald, Same amber, Worse red, Unknown/none gray. */
 function deltaColor(delta: TimelineDelta | null, t: Tokens, scheme: "light" | "dark"): string {
   if (delta === "better") return bandColor("good", scheme);
@@ -608,7 +576,7 @@ const styles = StyleSheet.create({
   },
   headerText: { flex: 1, gap: 2 },
   headingRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
-  heading: { fontSize: 22, fontWeight: "600", letterSpacing: -0.4, flexShrink: 1 },
+  heading: { fontSize: 22, fontWeight: "600", flexShrink: 1 },
   tagChip: {
     borderWidth: 1,
     borderRadius: 999,
@@ -646,7 +614,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   secondaryText: { fontSize: 14, fontWeight: "600" },
-  sectionTitle: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8, marginTop: 4 },
+  sectionTitle: { fontSize: 11, fontWeight: "700", marginTop: 4 },
   card: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADIUS,
@@ -668,7 +636,6 @@ const styles = StyleSheet.create({
   deltaChip: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   deltaChipText: { fontSize: 11, fontWeight: "700" },
   rowSummary: { fontSize: 13, lineHeight: 18 },
-  emptyTitle: { fontSize: 15, fontWeight: "600" },
   emptyBody: { fontSize: 13, lineHeight: 19 },
   undoWalk: {
     flexDirection: "row",
@@ -683,13 +650,4 @@ const styles = StyleSheet.create({
   },
   undoWalkText: { fontSize: 13, fontWeight: "600", textDecorationLine: "underline" },
   undoWalkMeta: { fontSize: 12 },
-  ring: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 3.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ringText: { fontSize: 13, fontWeight: "700" },
 });

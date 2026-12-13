@@ -1,4 +1,5 @@
-import { Camera, ChevronDown, ChevronRight, Image as Gallery, ScanQrCode, type LucideIcon } from "lucide-react-native";
+import { Camera, ChevronDown, ChevronRight, Image as Gallery, ScanQrCode, Tags, type LucideIcon } from "lucide-react-native";
+import { Disclosure } from "./Disclosure";
 import { IconLabel } from "../components/IconLabel";
 // F39 Phase 3 — how one plant is identified on a walk (D-W4): the human
 // number on the stake (co-primary), the bound codes (SHA-256 digests of any
@@ -400,11 +401,8 @@ export function PlantTagsCard({ plant, t, scheme, onChanged }: Props) {
   };
 
   return (
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-      <Text style={[styles.cardLabel, { color: t.sub }]}>TAG & CODES</Text>
-      <Text style={[styles.cardIntro, { color: t.sub }]}>
-        How a walk photo finds this plant: the number on its stake, or a code you scan.
-      </Text>
+    <Disclosure title="Tags, codes & zone" icon={Tags}
+      summary={plant.tag_missing ? "Tag missing" : undefined} initiallyOpen={!!plant.tag_missing}>
       {notice ? (
         <Text style={[styles.notice, { color: t.green }]} accessibilityLiveRegion="polite">
           {notice}
@@ -639,7 +637,7 @@ export function PlantTagsCard({ plant, t, scheme, onChanged }: Props) {
       />
       <ZonesSheet visible={zonesOpen} onClose={() => setZonesOpen(false)} onChanged={onChanged} />
       <PhotoViewer photo={viewing} onClose={() => setViewing(null)} />
-    </View>
+    </Disclosure>
   );
 }
 
@@ -690,14 +688,6 @@ function ActionButton({
 const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
 
 const styles = StyleSheet.create({
-  card: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: RADIUS,
-    padding: 14,
-    gap: 8,
-  },
-  cardLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8 },
-  cardIntro: { fontSize: 13, lineHeight: 18 },
   notice: { fontSize: 13, fontWeight: "600" },
   sectionTitle: { fontSize: 15, fontWeight: "700", marginTop: 8 },
   tagRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, minHeight: 48 },

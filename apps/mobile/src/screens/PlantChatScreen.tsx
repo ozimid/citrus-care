@@ -204,7 +204,7 @@ export function PlantChatScreen({ plantId, plantName, onClose }: Props) {
             out of "AI isn't set up" is a sentence pointing at a tab the user
             cannot reach from inside this modal — the end-of-funnel error the
             setup card was built to kill. */}
-        <LocalEngineSetupCard />
+        <LocalEngineSetupCard compact />
 
         {messages.length === 0 && facts ? (
           <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>

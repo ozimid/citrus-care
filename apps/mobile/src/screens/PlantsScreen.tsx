@@ -5,7 +5,6 @@ import {
   ActivityIndicator,
   Image,
   Modal,
-  Platform,
   Pressable,
   RefreshControl,
   SectionList,
@@ -13,13 +12,14 @@ import {
   Text,
   View,
 } from "react-native";
+import { HealthRing } from "../components/HealthRing";
 import { LocalEngineSetupCard } from "../components/LocalEngineSetupCard";
 import { PhotoViewer } from "../components/PhotoViewer";
 import { NewPlantSheet } from "../components/NewPlantSheet";
 import { PendingWalkCard } from "../components/PendingWalkCard";
 import { TodayCard } from "../components/TodayCard";
 import { ZonesSheet } from "../components/ZonesSheet";
-import { bandColor, healthBand } from "../lib/health";
+import { bandColor } from "../lib/health";
 import { gardenTrend, type PlantListItem } from "../lib/plants";
 import { loadPlantsSort, savePlantsSort, type PlantsSort } from "../lib/plants-sort-io";
 import { groupByZone, sortByStaleness } from "../lib/walk-order";
@@ -246,11 +246,11 @@ export function PlantsScreen({ refreshToken = 0 }: { refreshToken?: number }) {
               <TodayCard items={items} plans={plans} alert={alert} hemisphere={hemisphere} t={t} />
               {/* F39: photos waiting for analysis (hidden when none). */}
               <PendingWalkCard onChanged={load} refreshToken={loadCount} />
-              <LocalEngineSetupCard />
+              <LocalEngineSetupCard compact />
             </>
           }
           ListEmptyComponent={
-            error ? null : <EmptyState t={t} onAdd={() => setAdding(true)} />
+            error ? null : <EmptyState t={t} />
           }
           renderSectionHeader={({ section }) =>
             section.title ? (
@@ -361,7 +361,7 @@ function PlantCard({
       </Pressable>
       <View style={styles.cardText}>
         <View style={styles.cardNameRow}>
-          <Text style={[styles.cardName, { color: t.text }]} numberOfLines={1}>
+          <Text style={[styles.cardName, { color: t.text }]} numberOfLines={2}>
             {item.name}
           </Text>
           {/* F39 (D-W4): the number on the stake — how a walk photo finds
@@ -382,7 +382,7 @@ function PlantCard({
           ) : null}
         </View>
         {item.subLabel ? (
-          <Text style={[styles.cardSub, { color: t.sub }]} numberOfLines={1}>
+          <Text style={[styles.cardSub, { color: t.sub }]} numberOfLines={2}>
             {item.subLabel}
           </Text>
         ) : null}
@@ -398,7 +398,7 @@ function PlantCard({
           ) : null}
         </View>
       </View>
-      <HealthRing score={item.latestScore} t={t} scheme={scheme} />
+      <HealthRing score={item.latestScore} scheme={scheme} />
     </Pressable>
   );
 }
@@ -415,7 +415,7 @@ function SortOption({ text, selected, onPress, t }: { text: string; selected: bo
       style={[styles.segmentOption, { backgroundColor: selected ? t.green : "transparent" }]}
     >
       {selected && <Check color={t.onGreen} size={16} />}
-      <Text style={[styles.segmentText, { color: selected ? t.onGreen : t.text }]} numberOfLines={1}>
+      <Text style={[styles.segmentText, { color: selected ? t.onGreen : t.text }]} numberOfLines={2}>
         {text}
       </Text>
     </Pressable>
@@ -439,57 +439,16 @@ function TrendChip({ trend, t, scheme }: { trend: string; t: Tokens; scheme: "li
   );
 }
 
-function HealthRing({
-  score,
-  t,
-  scheme,
-}: {
-  score: number | null;
-  t: Tokens;
-  scheme: "light" | "dark";
-}) {
-  if (score === null) {
-    return (
-      <View
-        accessibilityLabel="No assessments yet"
-        style={[styles.ring, { borderColor: t.border, borderStyle: "dashed" }]}
-      >
-        <Text style={[styles.ringText, { color: t.sub }]}>–</Text>
-      </View>
-    );
-  }
-  const band = healthBand(score);
-  const color = bandColor(band.key, scheme);
-  return (
-    <View
-      accessibilityLabel={`Health ${score}, ${band.label}`}
-      style={[styles.ring, { borderColor: color }]}
-    >
-      <Text style={[styles.ringText, { color }]}>{score}</Text>
-    </View>
-  );
-}
-
-function EmptyState({ t, onAdd }: { t: Tokens; onAdd: () => void }) {
+function EmptyState({ t }: { t: Tokens }) {
   return (
     <View style={styles.center}>
+      <View style={[styles.emptyIcon, { backgroundColor: t.tint }]}>
+        <Sprout size={43} color={t.green} strokeWidth={1.7} />
+      </View>
       <Text style={[styles.emptyTitle, { color: t.text }]}>No plants yet</Text>
-      <Text style={[styles.emptyBody, { color: t.sub }]}>
-        Add your first plant to start tracking its health.
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Add plant"
-        onPress={onAdd}
-        style={[styles.emptyCta, { backgroundColor: t.green }]}
-      >
-        <IconLabel icon={Plus} size={17} style={[styles.emptyCtaText, { color: t.onGreen }]}>Add plant</IconLabel>
-      </Pressable>
     </View>
   );
 }
-
-const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
 
 const styles = StyleSheet.create({
   container: { flex: 1, paddingTop: 52 },
@@ -519,7 +478,7 @@ const styles = StyleSheet.create({
   toolbar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 20, marginBottom: 10 },
   segment: { flex: 1, flexDirection: "row", borderWidth: 1, borderRadius: RADIUS, overflow: "hidden" },
   segmentOption: { flex: 1, flexDirection: "row", gap: 5, minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
-  segmentText: { fontSize: 13, fontWeight: "600" },
+  segmentText: { fontSize: 13, fontWeight: "600", textAlign: "center", flexShrink: 1 },
   zonesButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 3 },
   zonesButtonText: { fontSize: 14, fontWeight: "600" },
   sectionHeader: { fontSize: 12, fontWeight: "700", textTransform: "uppercase", marginTop: 6 },
@@ -540,14 +499,14 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   cardText: { flex: 1, gap: 2, alignItems: "flex-start" },
-  cardNameRow: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "stretch" },
+  cardNameRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8, rowGap: 4, alignSelf: "stretch" },
   cardName: { fontSize: 16, fontWeight: "600", flexShrink: 1 },
   tagChip: {
     borderWidth: 1,
     borderRadius: 999,
     paddingHorizontal: 8,
     paddingVertical: 2,
-    maxWidth: 120,
+    maxWidth: "100%",
   },
   tagChipText: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
   tagMissing: { fontSize: 11, fontWeight: "700", marginTop: 3, paddingVertical: 2 },
@@ -560,24 +519,6 @@ const styles = StyleSheet.create({
     marginTop: 3,
   },
   trendChipText: { fontSize: 11, fontWeight: "700" },
-  ring: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 3.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ringText: { fontSize: 13, fontWeight: "700", fontFamily: MONO },
-  emptyTitle: { fontSize: 15, fontWeight: "600" },
-  emptyBody: { fontSize: 14, lineHeight: 20, textAlign: "center", maxWidth: 280 },
-  emptyCta: {
-    marginTop: 8,
-    borderRadius: RADIUS,
-    paddingVertical: 11,
-    paddingHorizontal: 22,
-    minHeight: 44,
-    justifyContent: "center",
-  },
-  emptyCtaText: { fontSize: 14, fontWeight: "600" },
+  emptyIcon: { padding: 18, borderRadius: 40 },
+  emptyTitle: { fontSize: 17, fontWeight: "600" },
 });

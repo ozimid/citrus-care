@@ -44,10 +44,8 @@ describe("plantSubLabel", () => {
     expect(plantSubLabel(row())).toBe("Tree · Citrus × meyeri · Meyer Lemon · Patio");
   });
 
-  it("falls back to 'Unknown cultivar' when cultivar is null (matches web PlantCard)", () => {
-    expect(plantSubLabel(row({ cultivar: null }))).toBe(
-      "Tree · Citrus × meyeri · Unknown cultivar · Patio",
-    );
+  it("keeps the location visible without a placeholder for missing cultivar", () => {
+    expect(plantSubLabel(row({ cultivar: null }))).toBe("Tree · Citrus × meyeri · Patio");
   });
 
   it("skips null or empty parts entirely", () => {
@@ -179,7 +177,7 @@ describe("mapPlantRows", () => {
     });
     expect(items[1].latestScore).toBeNull();
     expect(items[1].trend).toBeNull();
-    expect(items[1].subLabel).toBe("Herb · Unknown cultivar");
+    expect(items[1].subLabel).toBe("Herb");
     expect(items[1].zipCode).toBeNull();
     expect(items[1].careProfile).toBeNull();
     expect(items[1].lastAssessedAt).toBeNull();

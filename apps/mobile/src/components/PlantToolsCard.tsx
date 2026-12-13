@@ -45,9 +45,6 @@ export function PlantToolsCard({ plant, t, onChanged }: Props) {
           <MessagesSquare size={21} color={t.green} />
         </View>
         <Text style={[styles.label, { color: t.text }]}>Ask about it</Text>
-        <Text style={[styles.hint, { color: t.sub }]} numberOfLines={1}>
-          Answers from this plant&apos;s own record
-        </Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
@@ -59,9 +56,6 @@ export function PlantToolsCard({ plant, t, onChanged }: Props) {
           <Scissors size={21} color={t.green} />
         </View>
         <Text style={[styles.label, { color: t.text }]}>Where to prune</Text>
-        <Text style={[styles.hint, { color: t.sub }]} numberOfLines={1}>
-          Cuts marked on your photo
-        </Text>
       </Pressable>
 
       <Modal visible={asking} animationType="slide" onRequestClose={() => setAsking(false)}>
@@ -81,11 +75,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: RADIUS,
     padding: 12,
-    gap: 2,
-    minHeight: 84,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 58,
     justifyContent: "center",
   },
-  toolIcon: { padding: 8, alignSelf: "flex-start", borderRadius: 8 },
-  label: { fontSize: 14, fontWeight: "700" },
-  hint: { fontSize: 11 },
+  toolIcon: { padding: 5, borderRadius: 8 },
+  label: { flexShrink: 1, fontSize: 14, fontWeight: "600" },
 });

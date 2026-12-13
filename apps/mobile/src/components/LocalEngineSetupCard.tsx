@@ -1,4 +1,5 @@
 import { Circle, CircleCheck, Download, Leaf, RotateCcw } from "lucide-react-native";
+import { Disclosure } from "./Disclosure";
 import { IconLabel } from "../components/IconLabel";
 // F28: first-run setup card at the top of the Plants list. Walks a new user
 // into the one-time model download BEFORE they hit add-plant → photo →
@@ -31,7 +32,7 @@ import { RADIUS } from "../lib/theme";
 import { useTheme } from "../lib/theme-io";
 import { useLocalEngine } from "./LocalEngineProvider";
 
-export function LocalEngineSetupCard() {
+export function LocalEngineSetupCard({ compact = false }: { compact?: boolean }) {
   const { t } = useTheme();
   const { state, settings, modelId, modelResolved, setModelId, downloadedIds, setEnabled, retry } =
     useLocalEngine();
@@ -110,11 +111,14 @@ export function LocalEngineSetupCard() {
 
   const busy = card.cta === null;
   return (
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-      <View style={styles.titleRow}>
-        {busy ? <ActivityIndicator color={t.green} /> : <Leaf color={t.green} size={22} />}
-        <Text style={[styles.title, { color: t.text }]}>{card.title}</Text>
-      </View>
+    <Disclosure
+      title={card.title}
+      icon={Leaf}
+      initiallyOpen={!compact}
+      forceOpen={state.kind !== "off"}
+      summary={alreadyHere ? `${spec.label} on this phone` : "Choose a model for photo assessments"}
+    >
+      {busy && <ActivityIndicator color={t.green} />}
       <Text style={[styles.body, { color: t.sub }]}>{card.body}</Text>
 
       {choosing ? (
@@ -162,7 +166,7 @@ export function LocalEngineSetupCard() {
           </IconLabel>
         </Pressable>
       )}
-    </View>
+    </Disclosure>
   );
 }
 
@@ -213,15 +217,6 @@ function ModelOption({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderRadius: RADIUS,
-    borderWidth: 1,
-    padding: 16,
-    marginBottom: 12,
-    gap: 8,
-  },
-  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  title: { flexShrink: 1, fontSize: 18, fontWeight: "700" },
   body: { fontSize: 13, lineHeight: 19 },
   options: { gap: 8, marginTop: 2 },
   optionsLabel: { fontSize: 12, fontWeight: "600" },
@@ -232,8 +227,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
     gap: 2,
   },
-  optionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  optionTitle: { fontSize: 15, fontWeight: "700", flex: 1 },
+  optionHead: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  optionTitle: { fontSize: 15, fontWeight: "700", flexGrow: 1, flexShrink: 1 },
   optionSize: { fontSize: 12, fontWeight: "700" },
   optionMeta: { fontSize: 11, lineHeight: 16 },
   optionBlurb: { fontSize: 12, lineHeight: 17 },

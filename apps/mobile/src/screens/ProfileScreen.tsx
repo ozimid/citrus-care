@@ -1,6 +1,6 @@
 import * as Application from "expo-application";
 import { IconLabel } from "../components/IconLabel";
-import { Bell, Boxes, Citrus, Coffee, Cpu, Database, FileSpreadsheet, HeartHandshake, Import, Info, Mail, Play, Share2 } from "lucide-react-native";
+import { Bell, Boxes, Coffee, Cpu, Database, FileSpreadsheet, HeartHandshake, Import, Info, Mail, Share2 } from "lucide-react-native";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -15,6 +15,8 @@ import {
   Text,
   View,
 } from "react-native";
+import { Disclosure } from "../components/Disclosure";
+import { OrchardButton } from "../components/OrchardButton";
 import { AppUpdateButton } from "../components/AppUpdateButton";
 import { useLocalEngine } from "../components/LocalEngineProvider";
 import {
@@ -61,15 +63,11 @@ import { useTheme } from "../lib/theme-io";
 const VlmSpikeScreen = lazy(() =>
   import("./VlmSpikeScreen").then((m) => ({ default: m.VlmSpikeScreen })),
 );
-const HarvestScreen = lazy(() =>
-  import("./HarvestScreen").then((m) => ({ default: m.HarvestScreen })),
-);
 
 export function ProfileScreen() {
   const { t } = useTheme();
   const [reminders, setReminders] = useState<ReminderListItem[] | null>(null);
   const [spikeOpen, setSpikeOpen] = useState(false);
-  const [harvestOpen, setHarvestOpen] = useState(false);
 
   const loadReminders = useCallback(async () => {
     try {
@@ -108,27 +106,16 @@ export function ProfileScreen() {
       </View>
 
       {Platform.OS === "android" && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Play Citrus harvest"
-          onPress={() => setHarvestOpen(true)}
-          style={[styles.card, styles.harvest, { backgroundColor: t.card, borderColor: t.border }]}
-        >
-          <Citrus color="#d7610f" fill="#ffcf53" size={25} />
-          <Text style={[styles.harvestTitle, { color: t.text }]}>Citrus harvest</Text>
-          <Play size={20} color={t.green} fill={t.green} />
-        </Pressable>
-      )}
-      {harvestOpen && (
-        <Modal visible statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={() => setHarvestOpen(false)}>
-          <Suspense fallback={<ActivityIndicator style={styles.spikeFallback} color={t.green} />}>
-            <HarvestScreen onClose={() => setHarvestOpen(false)} />
-          </Suspense>
-        </Modal>
+        <>
+          <Text style={[styles.sectionLabel, { color: t.sub }]}>Games</Text>
+          <OrchardButton mode="harvest" />
+          <OrchardButton mode="prune" />
+        </>
       )}
 
-      <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-        <IconLabel icon={Bell} style={[styles.label, { color: t.green }]}>Reminders</IconLabel>
+      <Text style={[styles.sectionLabel, { color: t.sub }]}>Settings</Text>
+      <Disclosure icon={Bell} title="Reminders"
+        summary={reminders === null ? "Loading..." : reminders.length ? `${reminders.length} scheduled` : "None scheduled"}>
         {reminders === null ? (
           <ActivityIndicator color={t.green} />
         ) : reminders.length === 0 ? (
@@ -152,18 +139,15 @@ export function ProfileScreen() {
             </View>
           ))
         )}
-      </View>
+      </Disclosure>
 
       <LocalEngineCard />
-
-      <ModelCard />
 
       <DataCard />
 
       <SupportCard />
 
-      <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-        <IconLabel icon={Info} style={[styles.label, { color: t.green }]}>About</IconLabel>
+      <Disclosure icon={Info} title="About" summary={Application.nativeApplicationVersion ?? undefined}>
         <View style={styles.aboutRow}>
           <Text style={[styles.aboutKey, { color: t.sub }]}>App version</Text>
           <Text style={[styles.aboutValue, { color: t.text }]} numberOfLines={1}>
@@ -178,7 +162,7 @@ export function ProfileScreen() {
         >
           <Text style={[styles.devRow, { color: t.green }]}>Developer: on-device model spike</Text>
         </Pressable>
-      </View>
+      </Disclosure>
 
       {/* D-15 Stage 1 spike, hidden behind the row above. Mounted only while
           open so the lazy executorch import never runs in normal use. */}
@@ -196,9 +180,6 @@ export function ProfileScreen() {
         </Modal>
       )}
 
-      <Text style={[styles.foot, { color: t.sub }]}>
-        Your plants, photos and history live only on this phone — nothing is sent to a server.
-      </Text>
     </ScrollView>
   );
 }
@@ -294,12 +275,9 @@ function DataCard() {
   }
 
   return (
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-      <IconLabel icon={Database} style={[styles.label, { color: t.green }]}>Your data</IconLabel>
+    <Disclosure icon={Database} title="Your data" summary="Backup, import and export">
       <Text style={[styles.dataBody, { color: t.sub }]}>
-        Everything lives on this phone — and it&apos;s gone if you lose it. Export a backup of your
-        plants, history, photos and the questions you&apos;ve asked about each plant, so you can
-        restore it all later. The file is yours: it isn&apos;t sent anywhere.
+        Your records live only on this phone. Export a backup to keep a copy of plants, photos and history.
       </Text>
       {storageLine ? (
         <Text style={[styles.dataBody, { color: t.sub }]} accessibilityLabel={`Storage: ${storageLine}`}>
@@ -360,7 +338,7 @@ function DataCard() {
           <IconLabel icon={FileSpreadsheet} size={17} style={[styles.dataButtonText, { color: t.text }]}>Export spreadsheet (CSV)</IconLabel>
         )}
       </Pressable>
-    </View>
+    </Disclosure>
   );
 }
 
@@ -386,8 +364,7 @@ function SupportCard() {
   }
 
   return (
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-      <IconLabel icon={HeartHandshake} style={[styles.label, { color: t.green }]}>Support & feedback</IconLabel>
+    <Disclosure icon={HeartHandshake} title="Support & feedback">
       <Text style={[styles.dataBody, { color: t.sub }]}>
         Citrus Care is free and has no ads. Feedback and coffees both help.
       </Text>
@@ -410,7 +387,7 @@ function SupportCard() {
           <IconLabel icon={Mail} size={17} style={[styles.dataButtonText, { color: t.text }]}>Send feedback</IconLabel>
         </Pressable>
       </View>
-    </View>
+    </Disclosure>
   );
 }
 
@@ -464,8 +441,9 @@ function LocalEngineCard() {
 
   const failed = state.kind === "failed" || state.kind === "crashed";
   return (
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-      <IconLabel icon={Cpu} style={[styles.label, { color: t.green }]}>On-device AI</IconLabel>
+    <Disclosure icon={Cpu} title="On-device AI"
+      summary={`${localEngineStatusLabel(state)} · ${spec.label}`}
+      forceOpen={failed || state.kind === "downloading" || state.kind === "preparing"}>
       <View style={styles.engineRow}>
         <Text style={[styles.engineStatus, { color: failed ? t.danger : t.text }]}>
           {localEngineStatusLabel(state)}
@@ -492,7 +470,8 @@ function LocalEngineCard() {
           <Text style={[styles.devRow, { color: t.green }]}>Try again</Text>
         </Pressable>
       ) : null}
-    </View>
+      <ModelCard />
+    </Disclosure>
   );
 }
 
@@ -628,7 +607,7 @@ function ModelCard() {
   }
 
   return (
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
+    <View style={[styles.models, { borderTopColor: t.border }]}>
       <IconLabel icon={Boxes} style={[styles.label, { color: t.green }]}>Model</IconLabel>
       <View style={styles.engineRow}>
         <Text style={[styles.engineStatus, { color: t.text }]} numberOfLines={1}>
@@ -740,18 +719,12 @@ function openLicence(url: string, licence: string) {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingTop: 52, paddingHorizontal: 20, paddingBottom: 110, gap: 14 },
+  container: { paddingTop: 52, paddingHorizontal: 20, paddingBottom: 32, gap: 8 },
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
   heading: { fontSize: 24, fontWeight: "700" },
-  card: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: RADIUS,
-    padding: 16,
-    gap: 8,
-  },
+  sectionLabel: { fontSize: 14, fontWeight: "600", marginTop: 8 },
+  models: { borderTopWidth: 1, paddingTop: 14, gap: 8 },
   label: { fontSize: 15, fontWeight: "700" },
-  harvest: { flexDirection: "row", alignItems: "center", gap: 12 },
-  harvestTitle: { flex: 1, fontSize: 16, fontWeight: "600" },
   remindersEmpty: { fontSize: 13, lineHeight: 19 },
   reminderRow: {
     flexDirection: "row",
@@ -802,5 +775,4 @@ const styles = StyleSheet.create({
   engineRequirements: { fontSize: 11, lineHeight: 16, marginTop: 4 },
   devRow: { fontSize: 13, fontWeight: "600", paddingVertical: 6 },
   spikeFallback: { flex: 1, alignItems: "center", justifyContent: "center" },
-  foot: { fontSize: 12, textAlign: "center", marginTop: 4 },
 });
