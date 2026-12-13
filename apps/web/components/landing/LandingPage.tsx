@@ -17,7 +17,6 @@ import { cn } from "@/lib/utils";
 import type { LandingContent } from "@/app/_content/landing";
 import { LandingHero, type LandingHeroProps } from "./LandingHero";
 import { CareWalkthrough } from "./CareWalkthrough";
-import { TutorialVideo } from "./TutorialVideo";
 
 const modeIcons = {
   leaf: Leaf,
@@ -50,24 +49,24 @@ export function LandingPage({
 function WorkflowSection({ content }: { content: LandingContent }) {
   return (
     <section id="how-it-works" tabIndex={-1} className="border-b bg-background py-16 sm:py-22">
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 sm:px-8 lg:grid-cols-[0.85fr_1.15fr] lg:px-10">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-5 sm:px-8 lg:grid-cols-2 lg:gap-16 lg:px-10">
         <div>
           <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
-            Small steps, over time
+            Android quick start
           </p>
           <h2 className="mt-3 max-w-md text-3xl font-semibold leading-tight sm:text-4xl">
             From symptom photo to recovery record.
           </h2>
           <p className="mt-5 max-w-sm text-base leading-7 text-muted-foreground">
-            Plant care is a conversation you come back to. Keep the photos, the questions, and the little changes together.
+            Choose a model on the Plants screen and download it over Wi-Fi. Once it’s ready, you can check your plants offline.
           </p>
-          <div className="mt-7 grid gap-3">
+          <ol className="mt-6">
             {content.workflow.map((step, index) => (
-              <article
+              <li
                 key={step.title}
-                className="grid grid-cols-[2.5rem_1fr] gap-4 border-b py-5 first:pt-0 last:border-0"
+                className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-4 border-b py-4 first:pt-0 last:border-0 last:pb-0"
               >
-                <div className="flex size-10 items-center justify-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200">
+                <div aria-hidden="true" className="flex size-10 items-center justify-center rounded-full bg-emerald-100 text-sm font-semibold text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200">
                   0{index + 1}
                 </div>
                 <div>
@@ -76,15 +75,12 @@ function WorkflowSection({ content }: { content: LandingContent }) {
                     {step.description}
                   </p>
                 </div>
-              </article>
+              </li>
             ))}
-          </div>
-          <div className="mt-8">
-            <CareWalkthrough />
-          </div>
+          </ol>
         </div>
-        <div className="min-w-0 lg:pt-2">
-          <TutorialVideo />
+        <div className="min-w-0">
+          <CareWalkthrough />
         </div>
       </div>
     </section>
@@ -231,6 +227,9 @@ function GetAppSection({ content }: { content: LandingContent }) {
             </a>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
               {getApp.download.note}
+            </p>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+              {getApp.download.update}
             </p>
             <a
               href={getApp.download.source.href}

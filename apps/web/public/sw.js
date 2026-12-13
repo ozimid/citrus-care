@@ -1,9 +1,8 @@
 // Citrus Care — fresh pages online, previously visited pages offline.
 // Only documents, the manifest, and immutable Next assets are cached.
-// Tutorial media uses the browser's HTTP cache and native byte-range requests.
 
 const CACHE_PREFIX = "citrus-shell-";
-const CACHE = `${CACHE_PREFIX}v3`;
+const CACHE = `${CACHE_PREFIX}v4`;
 const SHELL = ["/", "/manifest.json"];
 
 self.addEventListener("install", (event) => {
