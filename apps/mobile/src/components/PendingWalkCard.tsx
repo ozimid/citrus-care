@@ -1,3 +1,5 @@
+import { Inbox } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 // F39: the Plants-tab card that says photos are waiting. Pending photos are
 // not timeline rows and not in a backup (D-W11), so the one place they are
 // visible from the home tab has to say both. It has ONE action — Review —
@@ -70,7 +72,7 @@ export function PendingWalkCard({ onChanged, refreshToken = 0 }: Props) {
       style={[styles.card, { backgroundColor: t.card, borderColor: t.green }]}
       accessibilityLiveRegion="polite"
     >
-      <Text style={[styles.title, { color: t.text }]}>📥 {line}</Text>
+      <IconLabel icon={Inbox} size={20} style={[styles.title, { color: t.text }]}>{line}</IconLabel>
       <Text style={[styles.body, { color: t.sub }]}>Saved on this phone. Not in a backup until analyzed.</Text>
       <Pressable
         accessibilityRole="button"

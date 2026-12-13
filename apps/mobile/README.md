@@ -31,7 +31,8 @@ npx expo start            # dev server
 deleted with the backend in D-17. If you find a doc telling you to set `EXPO_PUBLIC_*` variables, it is
 older than the pivot.
 
-The on-device model is downloaded **in the app**, once, over Wi-Fi: Profile → On-device AI (~1.3 GB).
+Choose one on-device model on **Plants** and download it over Wi-Fi. The picker shows
+the download size and free space required for each model (see `src/lib/model-catalogue.ts`).
 Until it is installed, assessments, chat and pruning show an honest "not ready" state with a setup card;
 everything else works.
 

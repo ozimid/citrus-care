@@ -26,24 +26,24 @@ export function preselectedPlantId(
 // F36: the one-time photo guide (competitor-inspired "Snap Tips", filtered to
 // what actually helps OUR model — one photo, on-device, full frame).
 export interface SnapTip {
-  glyph: string;
+  icon: "focus" | "light" | "frame";
   title: string;
   body: string;
 }
 
 export const SNAP_TIPS: SnapTip[] = [
   {
-    glyph: "🔍",
+    icon: "focus",
     title: "Get close",
     body: "Fill the photo with the sick part — a leaf, a branch, a cut. Closer detail means a better diagnosis.",
   },
   {
-    glyph: "☀️",
+    icon: "light",
     title: "Good light",
     body: "Bright, even light works best — daylight beats lamps. Avoid harsh shadows across the plant.",
   },
   {
-    glyph: "🖼️",
+    icon: "frame",
     title: "The whole photo counts",
     body: "Everything in the frame is analyzed — nothing gets cropped. Keep the phone steady and the plant in focus.",
   },

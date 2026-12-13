@@ -1,3 +1,4 @@
+import { ArrowUp, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -159,7 +160,7 @@ export function PlantChatScreen({ plantId, plantName, onClose }: Props) {
           hitSlop={10}
           style={[styles.back, { borderColor: t.border, backgroundColor: t.card }]}
         >
-          <Text style={[styles.backGlyph, { color: t.text }]}>‹</Text>
+          <ChevronLeft size={23} color={t.text} />
         </Pressable>
         <View style={styles.headerText}>
           <Text style={[styles.heading, { color: t.text }]} numberOfLines={1}>
@@ -301,7 +302,7 @@ export function PlantChatScreen({ plantId, plantName, onClose }: Props) {
             },
           ]}
         >
-          <Text style={[styles.sendText, { color: t.onGreen }]}>↑</Text>
+          <ArrowUp size={23} color={t.onGreen} />
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -334,7 +335,7 @@ function KnowsStrip({
         <Text style={[styles.knowsTitle, { color: t.sub }]} numberOfLines={1}>
           WHAT IT KNOWS ABOUT {facts.name.toUpperCase()}
         </Text>
-        <Text style={[styles.knowsChevron, { color: t.sub }]}>{open ? "▾" : "▸"}</Text>
+        {open ? <ChevronDown size={18} color={t.sub} /> : <ChevronRight size={18} color={t.sub} />}
       </Pressable>
       {open ? (
         <View style={[styles.knowsBody, { backgroundColor: t.card, borderColor: t.border }]}>
@@ -413,7 +414,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  backGlyph: { fontSize: 22, fontWeight: "600", marginTop: -2 },
   headerText: { flex: 1, gap: 2 },
   heading: { fontSize: 20, fontWeight: "600", letterSpacing: -0.3 },
   sub: { fontSize: 12 },
@@ -430,7 +430,6 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS,
   },
   knowsTitle: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8, flexShrink: 1 },
-  knowsChevron: { fontSize: 14 },
   knowsBody: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADIUS,
@@ -490,5 +489,4 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   retryText: { fontSize: 15, fontWeight: "600" },
-  sendText: { fontSize: 20, fontWeight: "700" },
 });

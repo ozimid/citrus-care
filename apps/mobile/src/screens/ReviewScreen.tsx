@@ -1,3 +1,5 @@
+import { ChevronLeft, Mail, Sprout, X } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 import * as Application from "expo-application";
 import { File } from "expo-file-system";
 import { useCallback, useRef, useState } from "react";
@@ -223,13 +225,13 @@ export function ReviewScreen({
         accessibilityLabel="Captured photo"
       />
       <View style={styles.topBar}>
-        <RoundButton label="Retake" glyph="‹" disabled={locked} onPress={() => leave(onRetake)} />
+        <RoundButton label="Retake" icon={ChevronLeft} disabled={locked} onPress={() => leave(onRetake)} />
         <View style={styles.chip}>
-          <Text style={styles.chipText} numberOfLines={1}>
-            {plantName ? `🪴 ${plantName}` : "New plant ✨"}
-          </Text>
+          <IconLabel icon={Sprout} size={17} style={styles.chipText} numberOfLines={1}>
+            {plantName || "New plant"}
+          </IconLabel>
         </View>
-        <RoundButton label="Close" glyph="✕" disabled={locked} onPress={() => leave(onClose)} />
+        <RoundButton label="Close" icon={X} disabled={locked} onPress={() => leave(onClose)} />
       </View>
       <View style={styles.bottomArea}>
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -245,7 +247,7 @@ export function ReviewScreen({
             hitSlop={8}
             style={styles.saveAnyway}
           >
-            <Text style={styles.saveAnywayText}>✉️ Send the details — helps fix it</Text>
+            <IconLabel icon={Mail} size={17} style={styles.saveAnywayText}>Send the details — helps fix it</IconLabel>
           </Pressable>
         ) : null}
         {rejection && !busy ? (

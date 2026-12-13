@@ -104,7 +104,7 @@ export const MODEL_CATALOGUE: Record<ModelId, ModelSpec> = {
     // 648,917,376 (.pte) + 4,733,040 (tokenizer)
     bytes: 653_650_416,
     blurb:
-      "The smaller download. Uses less memory and can run on some phones that cannot load Gemma. It may return a response the app cannot use.",
+      "Uses less memory. Some results may be unreadable by the app.",
     // A 450M model quantized to 8da4w: the weights are well under a gigabyte
     // and the runtime footprint with them. The bar has to clear the phones
     // this model exists for — expo-device reports ActivityManager's totalMem,
@@ -126,7 +126,7 @@ export const MODEL_CATALOGUE: Record<ModelId, ModelSpec> = {
     // 4,371,419,520 (.pte) + 32,169,868 (tokenizer)
     bytes: 4_403_589_388,
     blurb:
-      "The heavy one. Far bigger download, needs much more free space and memory, and takes longer per photo. This app's prompts — and its pruning box format — were written and tested against this model.",
+      "Uses more memory and takes longer per photo. Tested with our prompts and pruning guides.",
     minRamBytes: 6 * GiB,
   }),
 };

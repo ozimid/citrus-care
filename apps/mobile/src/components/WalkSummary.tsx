@@ -1,3 +1,5 @@
+import { Bell, CircleCheck, CircleX, Ellipsis, Trash2, Hourglass, Loader, RotateCcw, TimerOff, TriangleAlert } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 // F39 — the run's pieces around WalkRunScreen: the row-state helpers it derives
 // its view from, the write lock and the D-W9 cover step it runs at the end,
 // then the presentational half — the header the user watches for twenty
@@ -244,10 +246,11 @@ function rowCopy(
   t: Tokens,
 ) {
   const tries = `${Math.min(item.attempts + 1, MAX_AUTO_ATTEMPTS)} of ${MAX_AUTO_ATTEMPTS} tries`;
-  if (state === "waiting") return { text: "⏳ Waiting", spoken: "waiting", color: t.sub, more: false };
+  if (state === "waiting") return { icon: Hourglass, text: "Waiting", spoken: "waiting", color: t.sub, more: false };
   if (state === "analyzing") {
     return {
-      text: `▶ ${slow ? WALK_SLOW_LABEL : phaseLabel(phase ?? "analyzing", false)}`,
+      icon: Loader,
+      text: slow ? WALK_SLOW_LABEL : phaseLabel(phase ?? "analyzing", false),
       spoken: slow ? "still analyzing, taking longer" : "analyzing",
       color: t.text,
       more: false,
@@ -257,26 +260,27 @@ function rowCopy(
     // After the run there is no "after the walk": the record is pending again
     // and surfaces on the Plants card.
     return running
-      ? { text: "↻ Will retry after the walk", spoken: "will retry after the walk", color: t.text, more: false }
-      : { text: "↻ Back to waiting — find it on the Plants tab", spoken: "back to waiting, find it on the Plants tab", color: t.text, more: false };
+      ? { icon: RotateCcw, text: "Will retry after the walk", spoken: "will retry after the walk", color: t.text, more: false }
+      : { icon: RotateCcw, text: "Back to waiting — find it on the Plants tab", spoken: "back to waiting, find it on the Plants tab", color: t.text, more: false };
   }
-  if (state === "removed") return { text: "Removed", spoken: "removed", color: t.sub, more: false };
+  if (state === "removed") return { icon: Trash2, text: "Removed", spoken: "removed", color: t.sub, more: false };
   if (state.kind === "assessed") {
     const band = healthBand(state.diagnosis.health_score);
     return {
-      text: `✓ ${state.diagnosis.health_score} · ${band.label}`,
+      icon: CircleCheck,
+      text: `${state.diagnosis.health_score} · ${band.label}`,
       spoken: `scored ${state.diagnosis.health_score}, ${band.label}`,
       color: bandColor(band.key, scheme),
       more: false,
     };
   }
   if (state.kind === "rejected") {
-    return { text: "⚠ Didn't look like a plant — kept as a photo, not scored", spoken: "didn't look like a plant, kept as a photo, not scored", color: bandColor("fair", scheme), more: true };
+    return { icon: TriangleAlert, text: "Didn't look like a plant — kept as a photo, not scored", spoken: "didn't look like a plant, kept as a photo, not scored", color: bandColor("fair", scheme), more: true };
   }
   if (state.timedOut) {
-    return { text: `⏱ Took too long (2 min) — skipped · ${tries}`, spoken: `took too long, skipped, ${tries}`, color: t.danger, more: true };
+    return { icon: TimerOff, text: `Took too long (2 min) — skipped · ${tries}`, spoken: `took too long, skipped, ${tries}`, color: t.danger, more: true };
   }
-  return { text: `✗ Couldn't analyze · ${tries}`, spoken: `couldn't analyze, ${tries}`, color: t.danger, more: true };
+  return { icon: CircleX, text: `Couldn't analyze · ${tries}`, spoken: `couldn't analyze, ${tries}`, color: t.danger, more: true };
 }
 
 interface RowProps {
@@ -305,7 +309,7 @@ export function WalkItemRow({ item, position, total, state, plantName, phase, sl
       <Image source={{ uri: queuedPhotoUri(item) }} style={[styles.thumb, { backgroundColor: t.border }]} />
       <View style={styles.rowBody}>
         <Text style={[styles.rowPlant, { color: t.sub }]} numberOfLines={1}>{plantName}</Text>
-        <Text style={[styles.rowState, { color: copy.color }]}>{copy.text}</Text>
+        <IconLabel icon={copy.icon} size={16} style={[styles.rowState, { color: copy.color }]}>{copy.text}</IconLabel>
       </View>
       {copy.more ? (
         <Pressable
@@ -315,7 +319,7 @@ export function WalkItemRow({ item, position, total, state, plantName, phase, sl
           hitSlop={8}
           style={styles.more}
         >
-          <Text style={[styles.moreGlyph, { color: t.text }]}>…</Text>
+          <Ellipsis size={22} color={t.text} />
         </Pressable>
       ) : null}
     </View>
@@ -521,7 +525,7 @@ export function WalkSummary({
         return;
       }
       const who = `${scheduled} ${scheduled === 1 ? "plant" : "plants"}`;
-      setRemind({ kind: "done", message: `✓ Reminders set for ${who}${varied ? " — sooner for the ones doing worse" : ""}`, ok: true });
+      setRemind({ kind: "done", message: `Reminders set for ${who}${varied ? " — sooner for the ones doing worse" : ""}`, ok: true });
     } catch (e) {
       console.error("[WalkSummary] reminders failed:", (e as Error).message);
       setRemind({ kind: "done", message: REMIND_FAILED_NOTE, ok: false });
@@ -584,9 +588,9 @@ export function WalkSummary({
                 {remind.kind === "setting" ? (
                   <ActivityIndicator color={t.green} />
                 ) : (
-                  <Text style={[styles.remindText, { color: t.green }]}>
-                    🔔 Remind me to re-check {scorable === 1 ? "this plant" : `these ${scorable} plants`}
-                  </Text>
+                  <IconLabel icon={Bell} size={17} style={[styles.remindText, { color: t.green }]}>
+                    Remind me to re-check {scorable === 1 ? "this plant" : `these ${scorable} plants`}
+                  </IconLabel>
                 )}
               </Pressable>
             )}
@@ -659,7 +663,6 @@ const styles = StyleSheet.create({
   rowPlant: { fontSize: 12, fontWeight: "600" },
   rowState: { fontSize: 14, fontWeight: "600", lineHeight: 19 },
   more: { minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" },
-  moreGlyph: { fontSize: 22, fontWeight: "700" },
   sheetBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   sheetBackdropTouch: { flex: 1 },
   sheet: { borderTopLeftRadius: RADIUS + 6, borderTopRightRadius: RADIUS + 6, paddingTop: 14, paddingHorizontal: 20, paddingBottom: 34, gap: 2 },

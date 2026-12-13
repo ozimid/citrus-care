@@ -1,3 +1,4 @@
+import { Check } from "lucide-react-native";
 // F23 — the photo with the cuts marked on it. Each mark is a dashed halo over
 // the REGION the model pointed at, plus a numbered arrow that stops at the
 // halo's edge. The number keys straight into the step list underneath, so the
@@ -155,7 +156,7 @@ function Mark({
         ]}
       >
         <View style={[styles.badge, { backgroundColor: color }]}>
-          <Text style={styles.badgeText}>{done ? "✓" : index + 1}</Text>
+          {done ? <Check size={15} color="#ffffff" /> : <Text style={styles.badgeText}>{index + 1}</Text>}
         </View>
         <View style={[styles.shaft, { backgroundColor: color }]} />
         <View

@@ -1,3 +1,5 @@
+import { ExternalLink, Phone, TriangleAlert } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { checkQuarantine } from "@citrus/shared";
 import { bandColor } from "../lib/health";
@@ -40,9 +42,9 @@ export function QuarantineCard({ plant, t, scheme }: Props) {
 
   return (
     <View style={[styles.card, { borderColor: amber, backgroundColor: amber + "14" }]}>
-      <Text style={[styles.title, { color: amber }]}>
-        ⚠️ Active Citrus Quarantine Zone ({result.state})
-      </Text>
+      <IconLabel icon={TriangleAlert} size={19} style={[styles.title, { color: amber }]}>
+        Active Citrus Quarantine Zone ({result.state})
+      </IconLabel>
       <Text style={[styles.details, { color: t.text }]}>{result.details}</Text>
       <View style={styles.actions}>
         <Pressable
@@ -51,9 +53,9 @@ export function QuarantineCard({ plant, t, scheme }: Props) {
           onPress={() => open(`tel:${hotline.replace(/-/g, "")}`)}
           style={[styles.button, { backgroundColor: amber }]}
         >
-          <Text style={styles.buttonText}>
-            📞 Call {result.state} Hotline ({hotline})
-          </Text>
+          <IconLabel icon={Phone} size={15} style={styles.buttonText}>
+            Call {result.state} Hotline ({hotline})
+          </IconLabel>
         </Pressable>
         <Pressable
           accessibilityRole="link"
@@ -61,7 +63,7 @@ export function QuarantineCard({ plant, t, scheme }: Props) {
           onPress={() => open(website)}
           style={[styles.button, styles.buttonOutline, { borderColor: amber }]}
         >
-          <Text style={[styles.buttonText, { color: amber }]}>🌐 Official Quarantine Info</Text>
+          <IconLabel icon={ExternalLink} size={15} style={[styles.buttonText, { color: amber }]}>Official Quarantine Info</IconLabel>
         </Pressable>
       </View>
     </View>

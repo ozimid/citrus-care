@@ -1,3 +1,5 @@
+import { Bell, Camera, Check, ChevronLeft, CircleCheck, Image as Gallery, Mail, Play, RotateCcw, Scissors } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 import * as Application from "expo-application";
 import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -353,7 +355,7 @@ export function PruneScreen({ plant, onClose, onChanged }: Props) {
           hitSlop={10}
           style={[styles.back, { borderColor: t.border, backgroundColor: t.card }]}
         >
-          <Text style={[styles.backGlyph, { color: t.text }]}>‹</Text>
+          <ChevronLeft size={23} color={t.text} />
         </Pressable>
         <View style={styles.headerText}>
           <Text style={[styles.heading, { color: t.text }]} numberOfLines={1}>
@@ -383,9 +385,9 @@ export function PruneScreen({ plant, onClose, onChanged }: Props) {
             diseased wood: any time.{pack.alwaysAllowedCaveat ? ` ${pack.alwaysAllowedCaveat}` : ""}
           </Text>
           {reminder.kind === "set" ? (
-            <Text style={[styles.reminderSet, { color: t.green }]}>
-              ✓ Reminder set · {reminder.dateLabel}
-            </Text>
+            <IconLabel icon={CircleCheck} size={17} style={[styles.reminderSet, { color: t.green }]}>
+              Reminder set · {reminder.dateLabel}
+            </IconLabel>
           ) : (
             <Pressable
               accessibilityRole="button"
@@ -395,11 +397,11 @@ export function PruneScreen({ plant, onClose, onChanged }: Props) {
               hitSlop={8}
               style={styles.remindRow}
             >
-              <Text style={[styles.remindText, { color: t.green, opacity: reminder.kind === "setting" ? 0.5 : 1 }]}>
+              <IconLabel icon={Bell} size={17} style={[styles.remindText, { color: t.green, opacity: reminder.kind === "setting" ? 0.5 : 1 }]}>
                 {reminder.kind === "setting"
                   ? "Setting reminder…"
-                  : `🔔 Remind me when the window opens · ${formatLocalReminderDate(nextPruneWindowStart(pack, new Date(), hemisphere))}`}
-              </Text>
+                  : `Remind me when the window opens · ${formatLocalReminderDate(nextPruneWindowStart(pack, new Date(), hemisphere))}`}
+              </IconLabel>
             </Pressable>
           )}
           {reminder.kind === "note" ? (
@@ -515,9 +517,11 @@ export function PruneScreen({ plant, onClose, onChanged }: Props) {
                       cut.x === undefined && { backgroundColor: t.border },
                     ]}
                   >
-                    <Text style={[styles.cutBadgeText, cut.x === undefined && { color: t.sub }]}>
-                      {done ? "✓" : index + 1}
-                    </Text>
+                    {done ? (
+                      <Check size={16} color={cut.x === undefined ? t.sub : "#ffffff"} />
+                    ) : (
+                      <Text style={[styles.cutBadgeText, cut.x === undefined && { color: t.sub }]}>{index + 1}</Text>
+                    )}
                   </View>
                   <View style={styles.cutBody}>
                     <Text
@@ -590,7 +594,7 @@ export function PruneScreen({ plant, onClose, onChanged }: Props) {
             hitSlop={8}
             style={styles.remindRow}
           >
-            <Text style={[styles.remindText, { color: t.green }]}>▶️ Watch how it&apos;s done</Text>
+            <IconLabel icon={Play} size={17} style={[styles.remindText, { color: t.green }]}>Watch how it&apos;s done</IconLabel>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -634,7 +638,7 @@ export function PruneScreen({ plant, onClose, onChanged }: Props) {
             onPress={retrySameShot}
             style={[styles.primary, { backgroundColor: t.green, opacity: busy || !engineReady ? 0.6 : 1 }]}
           >
-            <Text style={[styles.primaryText, { color: t.onGreen }]}>↻ Try again — same photo</Text>
+            <IconLabel icon={RotateCcw} size={17} style={[styles.primaryText, { color: t.onGreen }]}>Try again — same photo</IconLabel>
           </Pressable>
         ) : null}
         {(error || (record && drawnMarks === 0)) && debug ? (
@@ -644,9 +648,9 @@ export function PruneScreen({ plant, onClose, onChanged }: Props) {
             onPress={emailDetails}
             hitSlop={8}
           >
-            <Text style={[styles.footerNote, { color: t.green, fontWeight: "600" }]}>
-              ✉️ Send the details — helps fix it
-            </Text>
+            <IconLabel icon={Mail} size={17} style={[styles.footerNote, { color: t.green, fontWeight: "600" }]}>
+              Send the details — helps fix it
+            </IconLabel>
           </Pressable>
         ) : null}
         {rejected ? (
@@ -698,13 +702,13 @@ export function PruneScreen({ plant, onClose, onChanged }: Props) {
               <Text style={[styles.primaryText, { color: record ? t.text : t.onGreen }]}>{busyLabel}</Text>
             </View>
           ) : (
-            <Text style={[styles.primaryText, { color: record ? t.text : t.onGreen }]}>
+            <IconLabel icon={!record && latest ? Scissors : Camera} size={19} style={[styles.primaryText, { color: record ? t.text : t.onGreen }]}>
               {record
-                ? "📷 New photo"
+                ? "New photo"
                 : latest
-                  ? `✂️ Mark my latest photo · ${latest.dateLabel}`
-                  : "📷 Photograph the plant"}
-            </Text>
+                  ? `Mark my latest photo · ${latest.dateLabel}`
+                  : "Photograph the plant"}
+            </IconLabel>
           )}
         </Pressable>
         {!busy ? (
@@ -717,7 +721,7 @@ export function PruneScreen({ plant, onClose, onChanged }: Props) {
                 onPress={() => capture("camera")}
                 style={[styles.secondary, { borderColor: t.border, opacity: engineReady ? 1 : 0.6 }]}
               >
-                <Text style={[styles.secondaryText, { color: t.text }]}>📷 New photo</Text>
+                <IconLabel icon={Camera} size={17} style={[styles.secondaryText, { color: t.text }]}>New photo</IconLabel>
               </Pressable>
             ) : null}
             <Pressable
@@ -727,7 +731,7 @@ export function PruneScreen({ plant, onClose, onChanged }: Props) {
               onPress={() => capture("gallery")}
               style={[styles.secondary, { borderColor: t.border, opacity: engineReady ? 1 : 0.6 }]}
             >
-              <Text style={[styles.secondaryText, { color: t.text }]}>🖼️ From gallery</Text>
+              <IconLabel icon={Gallery} size={17} style={[styles.secondaryText, { color: t.text }]}>From gallery</IconLabel>
             </Pressable>
           </View>
         ) : null}
@@ -768,7 +772,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  backGlyph: { fontSize: 22, fontWeight: "600", marginTop: -2 },
   headerText: { flex: 1, gap: 2 },
   heading: { fontSize: 20, fontWeight: "600", letterSpacing: -0.3 },
   sub: { fontSize: 12 },

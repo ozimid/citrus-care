@@ -1,7 +1,10 @@
+import { Check, Sparkles, X } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
+  StatusBar,
   Modal,
   Pressable,
   ScrollView,
@@ -218,9 +221,9 @@ export function NewPlantSheet({ visible, onClose, onSaved, plant, prefill }: Pro
               </Pressable>
             </View>
             {!editing && prefill ? (
-              <Text style={[styles.prefillNote, { color: t.sub }]}>
-                ✨ AI filled this in from the photo — check it and adjust.
-              </Text>
+              <IconLabel icon={Sparkles} size={17} style={[styles.prefillNote, { color: t.sub }]}>
+                AI filled this in from the photo — check it and adjust.
+              </IconLabel>
             ) : null}
             <ScrollView
               keyboardShouldPersistTaps="handled"
@@ -262,7 +265,7 @@ export function NewPlantSheet({ visible, onClose, onSaved, plant, prefill }: Pro
                       onPress={() => set("tag", "")}
                       style={[styles.tagClear, { borderColor: t.border }]}
                     >
-                      <Text style={[styles.tagClearText, { color: t.sub }]}>×</Text>
+                      <X size={20} color={t.sub} />
                     </Pressable>
                   ) : null}
                 </View>
@@ -537,7 +540,7 @@ function OptionRow({
       style={[styles.option, { borderBottomColor: t.border }]}
     >
       <Text style={{ color: selected ? t.green : t.text, fontSize: 15 }}>{label}</Text>
-      {selected ? <Text style={{ color: t.green }}>✓</Text> : null}
+      {selected ? <Check color={t.green} size={20} /> : null}
     </Pressable>
   );
 }
@@ -558,7 +561,7 @@ function inputStyle(t: Tokens) {
 
 const styles = StyleSheet.create({
   prefillNote: { fontSize: 13, marginBottom: 8 },
-  backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
+  backdrop: { flex: 1, paddingTop: StatusBar.currentHeight ?? 0, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,0.45)" },
   backdropTouch: { flex: 1 },
   sheet: {
     borderTopLeftRadius: RADIUS + 6,
@@ -573,11 +576,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginBottom: 6,
   },
-  title: { fontSize: 19, fontWeight: "600", letterSpacing: -0.3 },
+  title: { fontSize: 19, fontWeight: "600" },
   cancel: { fontSize: 15, fontWeight: "500" },
   body: { paddingHorizontal: 20, paddingBottom: 34, gap: 14, paddingTop: 8 },
   field: { gap: 6 },
-  label: { fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.4 },
+  label: { fontSize: 12, fontWeight: "600", textTransform: "uppercase" },
   fieldError: { fontSize: 12 },
   fieldHint: { fontSize: 12, lineHeight: 17 },
   tagHintRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
@@ -601,7 +604,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  tagClearText: { fontSize: 22, fontWeight: "600", marginTop: -2 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     borderWidth: 1,

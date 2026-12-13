@@ -1,3 +1,5 @@
+import { Sprout, TriangleAlert } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 // The review screen's list (F39 / D-W3): sections grouped by decision state
 // then plant, and thumbnail-only tile rows. The sheets and footer are
 // WalkReviewChrome.tsx. No store logic lives here — the queue math is
@@ -238,7 +240,7 @@ export function WalkSectionHeader({
         onPress={() => onReassign(section)}
         style={[styles.header, styles.headerUnassigned, { backgroundColor: amber + "22", borderLeftColor: amber }]}
       >
-        <Text style={[styles.headerTitle, { color: t.text }]}>⚠ {section.title}</Text>
+        <IconLabel icon={TriangleAlert} size={17} style={[styles.headerTitle, { color: t.text }]}>{section.title}</IconLabel>
         <Text style={[styles.headerHint, { color: t.green }]}>Assign all</Text>
       </Pressable>
     );
@@ -250,9 +252,9 @@ export function WalkSectionHeader({
       onPress={() => onReassign(section)}
       style={[styles.header, { backgroundColor: t.card }]}
     >
-      <Text style={[styles.headerTitle, { color: t.text }]} numberOfLines={1}>
-        🪴 {section.title}
-      </Text>
+      <IconLabel icon={Sprout} size={17} style={[styles.headerTitle, { color: t.text }]} numberOfLines={1}>
+        {section.title}
+      </IconLabel>
       <Text style={[styles.headerHint, { color: t.green }]}>Change plant</Text>
     </Pressable>
   );

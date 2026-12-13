@@ -150,7 +150,7 @@ export function VlmSpikeScreen({ onClose }: { onClose: () => void }) {
           >
             <Text style={{ color: check.pass ? t.green : t.danger, fontSize: 13, fontWeight: "700" }}>
               Device Check: {check.pass ? "PASS" : "FAIL"} · {Math.round(check.parseRate * 100)}% parse ·
-              median {formatMs(check.medianMs)} — ✉️ share result
+              median {formatMs(check.medianMs)} — share result
             </Text>
           </Pressable>
         ) : !check.ready && runs.length > 0 ? (

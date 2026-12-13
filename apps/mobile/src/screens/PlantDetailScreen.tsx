@@ -1,3 +1,5 @@
+import { Camera, ChevronLeft, TriangleAlert } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -243,7 +245,7 @@ export function PlantDetailScreen({ plantId, onClose, onChanged }: Props) {
           hitSlop={10}
           style={[styles.back, { borderColor: t.border, backgroundColor: t.card }]}
         >
-          <Text style={[styles.backGlyph, { color: t.text }]}>‹</Text>
+          <ChevronLeft size={23} color={t.text} />
         </Pressable>
         <View style={styles.headerText}>
           <View style={styles.headingRow}>
@@ -261,9 +263,9 @@ export function PlantDetailScreen({ plantId, onClose, onChanged }: Props) {
             ) : null}
             {tagMissing ? (
               <View style={[styles.tagChip, { borderColor: amber, backgroundColor: amber + "22" }]}>
-                <Text style={[styles.tagChipText, { color: amber }]} numberOfLines={1}>
-                  ⚠ Tag missing
-                </Text>
+                <IconLabel icon={TriangleAlert} size={14} style={[styles.tagChipText, { color: amber }]} numberOfLines={1}>
+                  Tag missing
+                </IconLabel>
               </View>
             ) : null}
           </View>
@@ -309,9 +311,9 @@ export function PlantDetailScreen({ plantId, onClose, onChanged }: Props) {
             onPress={() => setCapturing(true)}
             style={[styles.assess, { backgroundColor: t.green }]}
           >
-            <Text style={[styles.assessText, { color: t.onGreen }]}>
-              {timeline.length === 0 ? "📷 Assess now" : "📷 Assess this plant"}
-            </Text>
+            <IconLabel icon={Camera} size={20} style={[styles.assessText, { color: t.onGreen }]}>
+              {timeline.length === 0 ? "Assess now" : "Assess this plant"}
+            </IconLabel>
           </Pressable>
 
           {/* F38 + F23 — the two per-plant on-device tools (ask / prune). */}
@@ -604,7 +606,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  backGlyph: { fontSize: 22, fontWeight: "600", marginTop: -2 },
   headerText: { flex: 1, gap: 2 },
   headingRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   heading: { fontSize: 22, fontWeight: "600", letterSpacing: -0.4, flexShrink: 1 },

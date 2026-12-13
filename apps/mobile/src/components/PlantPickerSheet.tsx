@@ -1,3 +1,4 @@
+import { Check, Plus, Sprout, TriangleAlert } from "lucide-react-native";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   FlatList,
@@ -123,8 +124,8 @@ export function PlantPickerSheet({
                   {item.coverUri ? (
                     <Image source={{ uri: item.coverUri }} style={styles.thumb} />
                   ) : (
-                    <View style={[styles.thumb, styles.thumbEmpty, { borderColor: t.border }]}>
-                      <Text style={styles.thumbGlyph}>🪴</Text>
+                    <View style={[styles.thumb, styles.thumbEmpty, { borderColor: t.tint, backgroundColor: t.tint }]}>
+                      <Sprout size={23} color={t.green} />
                     </View>
                   )}
                   <View style={styles.rowText}>
@@ -138,7 +139,7 @@ export function PlantPickerSheet({
                       {tag ? (
                         <View style={[styles.tagChip, { borderColor: missing ? amber : selected ? t.green : t.border }]}>
                           <Text style={[styles.tagChipText, { color: missing ? amber : selected ? t.green : t.text }]} numberOfLines={1}>
-                            {missing ? `⚠ #${tag}` : `#${tag}`}
+                            {missing ? `#${tag} missing` : `#${tag}`}
                           </Text>
                         </View>
                       ) : null}
@@ -154,7 +155,7 @@ export function PlantPickerSheet({
                       </Text>
                     ) : null}
                   </View>
-                  {selected ? <Text style={{ color: t.green }}>✓</Text> : null}
+                  {selected ? <Check color={t.green} size={20} /> : null}
                 </Pressable>
               );
             }}
@@ -167,7 +168,7 @@ export function PlantPickerSheet({
                   style={[styles.row, { borderBottomColor: t.border }]}
                 >
                   <View style={[styles.thumb, styles.thumbEmpty, { borderColor: t.green }]}>
-                    <Text style={[styles.thumbGlyph, { color: t.green }]}>＋</Text>
+                    <Plus color={t.green} size={22} />
                   </View>
                   <Text style={[styles.rowName, { color: t.green }]}>New plant…</Text>
                 </Pressable>
@@ -240,9 +241,9 @@ function TagGrid({
               {plant.tag}
             </Text>
             {selected ? (
-              <Text style={[styles.tileCheck, { color: t.onGreen }]}>✓</Text>
+              <Check size={12} color={t.onGreen} />
             ) : missing ? (
-              <Text style={[styles.tileCheck, { color: amber }]}>⚠</Text>
+              <TriangleAlert size={12} color={amber} />
             ) : null}
           </Pressable>
         );
@@ -275,7 +276,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   tileText: { fontSize: 17, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  tileCheck: { fontSize: 10, fontWeight: "700", marginTop: -2 },
   search: {
     borderWidth: 1,
     borderRadius: RADIUS,
@@ -300,7 +300,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  thumbGlyph: { fontSize: 18 },
   rowText: { flex: 1, gap: 2 },
   rowNameLine: { flexDirection: "row", alignItems: "center", gap: 8 },
   rowName: { fontSize: 16, fontWeight: "600", flexShrink: 1 },

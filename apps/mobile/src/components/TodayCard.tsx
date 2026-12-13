@@ -1,3 +1,5 @@
+import { Droplets, Scissors, Thermometer } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 import { StyleSheet, Text, View } from "react-native";
 import { type PlantListItem } from "../lib/plants";
 import { pruningPackFor, seasonVerdict, type Hemisphere } from "../lib/pruning-rules";
@@ -55,7 +57,8 @@ export function TodayCard({
     <View style={[styles.todayCard, { backgroundColor: t.card, borderColor: t.border }]}>
       <Text style={[styles.todayLabel, { color: t.sub }]}>TODAY</Text>
       {lines.map((line) => (
-        <Text
+        <IconLabel
+          icon={line.kind === "alert" ? Thermometer : line.kind === "water" ? Droplets : Scissors}
           key={line.text}
           style={[
             styles.todayLine,
@@ -66,7 +69,7 @@ export function TodayCard({
           ]}
         >
           {line.text}
-        </Text>
+        </IconLabel>
       ))}
     </View>
   );
@@ -80,6 +83,6 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 10,
   },
-  todayLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8 },
+  todayLabel: { fontSize: 11, fontWeight: "700", letterSpacing: 0 },
   todayLine: { fontSize: 13, lineHeight: 19 },
 });

@@ -1,3 +1,5 @@
+import { Check, Droplet, MapPinned, Plus, Sprout, TriangleAlert } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -198,11 +200,19 @@ export function PlantsScreen({ refreshToken = 0 }: { refreshToken?: number }) {
         <Text style={[styles.heading, { color: t.text }]}>Your plants</Text>
         <Pressable
           accessibilityRole="button"
+          accessibilityLabel="Zones and walk order"
+          onPress={() => setZonesOpen(true)}
+          style={styles.zonesButton}
+        >
+          <IconLabel icon={MapPinned} size={18} style={[styles.zonesButtonText, { color: t.green }]}>Zones</IconLabel>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
           accessibilityLabel="Add plant"
           onPress={() => setAdding(true)}
           style={[styles.addButton, { backgroundColor: t.green }]}
         >
-          <Text style={[styles.addButtonText, { color: t.onGreen }]}>＋ Add plant</Text>
+          <IconLabel icon={Plus} size={17} style={[styles.addButtonText, { color: t.onGreen }]}>Add plant</IconLabel>
         </Pressable>
       </View>
       {/* #3 — the north star, visible: "2 of 3 plants improving". */}
@@ -210,27 +220,12 @@ export function PlantsScreen({ refreshToken = 0 }: { refreshToken?: number }) {
         <Text style={[styles.trendLine, { color: t.sub }]}>{gardenTrend(items)!.line}</Text>
       ) : null}
       {error ? <Text style={[styles.errorBanner, { color: t.danger }]}>{error}</Text> : null}
-      {items !== null ? (
+      {items && items.length > 1 ? (
         <View style={styles.toolbar}>
-          {/* The sort needs two plants to mean anything; Zones is always here —
-              "Add several plants…" lives behind it, and an empty garden is
-              exactly when thirty numbered trees get created at once. */}
-          {items.length > 1 ? (
-            <View style={[styles.segment, { borderColor: t.border }]} accessibilityRole="radiogroup">
-              <SortOption text={zoned ? "Walk order" : "Newest"} selected={sort === "newest"} onPress={() => pickSort("newest")} t={t} />
-              <SortOption text="Needs a check" selected={sort === "stale"} onPress={() => pickSort("stale")} t={t} />
-            </View>
-          ) : (
-            <View style={styles.toolbarFlex} />
-          )}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Zones and walk order"
-            onPress={() => setZonesOpen(true)}
-            style={[styles.zonesButton, { borderColor: t.border, backgroundColor: t.card }]}
-          >
-            <Text style={[styles.zonesButtonText, { color: t.text }]}>Zones ▸</Text>
-          </Pressable>
+          <View style={[styles.segment, { borderColor: t.border }]} accessibilityRole="radiogroup">
+            <SortOption text={zoned ? "Walk order" : "Newest"} selected={sort === "newest"} onPress={() => pickSort("newest")} t={t} />
+            <SortOption text="Needs a check" selected={sort === "stale"} onPress={() => pickSort("stale")} t={t} />
+          </View>
         </View>
       ) : null}
       {items === null ? (
@@ -359,8 +354,8 @@ function PlantCard({
         {item.coverUri ? (
           <Image source={{ uri: item.coverUri }} style={styles.thumb} />
         ) : (
-          <View style={[styles.thumb, styles.thumbEmpty, { borderColor: t.border }]}>
-            <Text style={styles.thumbGlyph}>🪴</Text>
+          <View style={[styles.thumb, styles.thumbEmpty, { backgroundColor: t.tint }]}>
+            <Sprout size={30} color={t.green} />
           </View>
         )}
       </Pressable>
@@ -395,11 +390,11 @@ function PlantCard({
           {item.trend ? <TrendChip trend={item.trend} t={t} scheme={scheme} /> : null}
           {needsWater ? (
             <View style={[styles.trendChip, { backgroundColor: t.green + "22" }]}>
-              <Text style={[styles.trendChipText, { color: t.green }]}>💧 Needs water</Text>
+              <IconLabel icon={Droplet} size={13} style={[styles.trendChipText, { color: t.green }]}>Needs water</IconLabel>
             </View>
           ) : null}
           {tagMissing ? (
-            <Text style={[styles.tagMissing, { color: amber }]}>⚠ tag missing</Text>
+            <IconLabel icon={TriangleAlert} size={13} style={[styles.tagMissing, { color: amber }]}>Tag missing</IconLabel>
           ) : null}
         </View>
       </View>
@@ -419,8 +414,8 @@ function SortOption({ text, selected, onPress, t }: { text: string; selected: bo
       onPress={onPress}
       style={[styles.segmentOption, { backgroundColor: selected ? t.green : "transparent" }]}
     >
+      {selected && <Check color={t.onGreen} size={16} />}
       <Text style={[styles.segmentText, { color: selected ? t.onGreen : t.text }]} numberOfLines={1}>
-        {selected ? "✓ " : ""}
         {text}
       </Text>
     </Pressable>
@@ -488,7 +483,7 @@ function EmptyState({ t, onAdd }: { t: Tokens; onAdd: () => void }) {
         onPress={onAdd}
         style={[styles.emptyCta, { backgroundColor: t.green }]}
       >
-        <Text style={[styles.emptyCtaText, { color: t.onGreen }]}>Add plant</Text>
+        <IconLabel icon={Plus} size={17} style={[styles.emptyCtaText, { color: t.onGreen }]}>Add plant</IconLabel>
       </Pressable>
     </View>
   );
@@ -497,45 +492,39 @@ function EmptyState({ t, onAdd }: { t: Tokens; onAdd: () => void }) {
 const MONO = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingTop: 68 },
+  container: { flex: 1, paddingTop: 52 },
   headerRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
+    flexWrap: "wrap",
     marginBottom: 12,
-    gap: 12,
+    columnGap: 12,
   },
   heading: {
+    flexGrow: 1,
     fontSize: 24,
-    fontWeight: "600",
-    letterSpacing: -0.4,
+    fontWeight: "700",
   },
   addButton: {
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    borderRadius: RADIUS,
+    justifyContent: "center",
+    minHeight: 48,
+    paddingHorizontal: 12,
   },
   addButtonText: { fontSize: 13, fontWeight: "600" },
   errorBanner: { fontSize: 13, paddingHorizontal: 20, marginBottom: 8 },
   trendLine: { fontSize: 13, fontWeight: "600", paddingHorizontal: 20, marginTop: -6, marginBottom: 8 },
   toolbar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 20, marginBottom: 10 },
-  toolbarFlex: { flex: 1 },
   segment: { flex: 1, flexDirection: "row", borderWidth: 1, borderRadius: RADIUS, overflow: "hidden" },
-  segmentOption: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  segmentOption: { flex: 1, flexDirection: "row", gap: 5, minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   segmentText: { fontSize: 13, fontWeight: "600" },
-  zonesButton: {
-    minHeight: 48,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderRadius: RADIUS,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  zonesButton: { minHeight: 48, justifyContent: "center", paddingHorizontal: 3 },
   zonesButtonText: { fontSize: 14, fontWeight: "600" },
-  sectionHeader: { fontSize: 12, fontWeight: "700", letterSpacing: 0.8, textTransform: "uppercase", marginTop: 6 },
+  sectionHeader: { fontSize: 12, fontWeight: "700", textTransform: "uppercase", marginTop: 6 },
   listContent: { paddingHorizontal: 20, paddingBottom: 24, gap: 10 },
-  emptyGrow: { flexGrow: 1 },
+  emptyGrow: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 24 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 28, gap: 8 },
   card: {
     flexDirection: "row",
@@ -547,11 +536,9 @@ const styles = StyleSheet.create({
   },
   thumb: { width: 64, height: 64, borderRadius: RADIUS - 2 },
   thumbEmpty: {
-    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
   },
-  thumbGlyph: { fontSize: 24 },
   cardText: { flex: 1, gap: 2, alignItems: "flex-start" },
   cardNameRow: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "stretch" },
   cardName: { fontSize: 16, fontWeight: "600", flexShrink: 1 },

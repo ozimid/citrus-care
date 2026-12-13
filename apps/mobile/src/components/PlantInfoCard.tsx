@@ -29,7 +29,7 @@ interface Props {
   onProfileGenerated?: () => void;
 }
 
-const DIFFICULTY_LABEL = { easy: "🟢 Easy", moderate: "🟡 Moderate", hard: "🔴 Demanding" } as const;
+const DIFFICULTY_LABEL = { easy: "Easy", moderate: "Moderate", hard: "Demanding" } as const;
 const SUN_LABEL = { full: "Full sun", partial: "Partial sun", shade: "Shade" } as const;
 const DROUGHT_LABEL = {
   low: "Wilts fast — keep moist",
@@ -98,7 +98,7 @@ export function PlantInfoCard({ plant, t, onProfileGenerated }: Props) {
           hitSlop={8}
         >
           <Text style={[styles.regen, { color: t.green, opacity: busy ? 0.5 : 1 }]}>
-            {busy ? "Refreshing…" : "↻ Refresh"}
+            {busy ? "Refreshing…" : "Refresh"}
           </Text>
         </Pressable>
       </View>

@@ -1,3 +1,5 @@
+import { Circle, CircleCheck, Download, Leaf, RotateCcw } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 // F28: first-run setup card at the top of the Plants list. Walks a new user
 // into the one-time model download BEFORE they hit add-plant → photo →
 // analyze → "not ready" (the end-of-funnel error a friend hit on day one).
@@ -108,9 +110,9 @@ export function LocalEngineSetupCard() {
 
   const busy = card.cta === null;
   return (
-    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.green }]}>
+    <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
       <View style={styles.titleRow}>
-        {busy ? <ActivityIndicator color={t.green} /> : <Text style={styles.leafGlyph}>🍃</Text>}
+        {busy ? <ActivityIndicator color={t.green} /> : <Leaf color={t.green} size={22} />}
         <Text style={[styles.title, { color: t.text }]}>{card.title}</Text>
       </View>
       <Text style={[styles.body, { color: t.sub }]}>{card.body}</Text>
@@ -151,13 +153,13 @@ export function LocalEngineSetupCard() {
             { backgroundColor: t.green, opacity: action === "enable" && !modelResolved ? 0.6 : 1 },
           ]}
         >
-          <Text style={[styles.ctaText, { color: t.onGreen }]}>
+          <IconLabel icon={action !== "enable" ? RotateCcw : alreadyHere ? CircleCheck : Download} style={[styles.ctaText, { color: t.onGreen }]}>
             {action === "enable"
               ? alreadyHere
                 ? `Use ${spec.label}`
                 : `Download ${spec.label} · ${spec.sizeLabel}`
               : "Try again"}
-          </Text>
+          </IconLabel>
         </Pressable>
       )}
     </View>
@@ -165,8 +167,7 @@ export function LocalEngineSetupCard() {
 }
 
 /** One choice row: the model, what it costs to download, who made it and under
- * what licence. Selection is marked with a word as well as a colour — "In use"
- * / "Selected" — so it survives a colour-blind reader and a dark theme. */
+ * what licence. A check marks the active choice independently of its colour. */
 function ModelOption({
   id,
   selected,
@@ -183,20 +184,20 @@ function ModelOption({
   return (
     <Pressable
       accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityState={{ checked: selected, selected }}
       accessibilityLabel={`${spec.label} by ${spec.maker}, ${spec.sizeLabel}${downloaded ? ", already on this phone" : ""}`}
       onPress={onPress}
       style={[
         styles.option,
-        { borderColor: selected ? t.green : t.border, backgroundColor: t.canvas },
+        { borderColor: selected ? t.green : t.border, backgroundColor: selected ? t.tint : t.card },
       ]}
     >
       <View style={styles.optionHead}>
-        <Text style={[styles.optionTitle, { color: t.text }]} numberOfLines={1}>
+        {selected ? <CircleCheck size={19} color={t.green} /> : <Circle size={19} color={t.sub} />}
+        <Text style={[styles.optionTitle, { color: t.text }]}>
           {spec.label}
         </Text>
         <Text style={[styles.optionSize, { color: selected ? t.green : t.sub }]}>
-          {selected ? "Selected · " : ""}
           {downloaded ? "already here" : spec.sizeLabel}
         </Text>
       </View>
@@ -214,36 +215,37 @@ function ModelOption({
 const styles = StyleSheet.create({
   card: {
     borderRadius: RADIUS,
-    borderWidth: 1.5,
+    borderWidth: 1,
     padding: 16,
     marginBottom: 12,
     gap: 8,
   },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  leafGlyph: { fontSize: 16 },
-  title: { fontSize: 16, fontWeight: "700" },
+  title: { flexShrink: 1, fontSize: 18, fontWeight: "700" },
   body: { fontSize: 13, lineHeight: 19 },
   options: { gap: 8, marginTop: 2 },
   optionsLabel: { fontSize: 12, fontWeight: "600" },
   option: {
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderRadius: RADIUS,
     padding: 12,
     minHeight: 48,
     gap: 2,
   },
   optionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  optionTitle: { fontSize: 14, fontWeight: "700", flexShrink: 1 },
+  optionTitle: { fontSize: 15, fontWeight: "700", flex: 1 },
   optionSize: { fontSize: 12, fontWeight: "700" },
   optionMeta: { fontSize: 11, lineHeight: 16 },
   optionBlurb: { fontSize: 12, lineHeight: 17 },
-  note: { fontSize: 11, lineHeight: 16 },
+  note: { fontSize: 12, lineHeight: 17 },
   cta: {
     marginTop: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     borderRadius: RADIUS,
     minHeight: 48,
     alignItems: "center",
     justifyContent: "center",
   },
-  ctaText: { fontSize: 15, fontWeight: "600" },
+  ctaText: { textAlign: "center", fontSize: 15, fontWeight: "600" },
 });

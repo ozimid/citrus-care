@@ -147,7 +147,7 @@ export function ZonesSheet({ visible, onClose, onChanged }: Props) {
           )}
           {/* Outside the scroll: the sheet's creation action stays in the thumb zone at 50 plants. */}
           {plants !== null ? (
-            <Btn text="＋ Add several plants…" label="Add several plants at once" tone="primary" disabled={busy} onPress={() => setAdding({ zone: null })} t={t} />
+            <Btn text="Add several plants…" label="Add several plants at once" tone="primary" disabled={busy} onPress={() => setAdding({ zone: null })} t={t} />
           ) : null}
           {busy ? <ActivityIndicator color={t.green} style={styles.spinner} /> : null}
         </View>

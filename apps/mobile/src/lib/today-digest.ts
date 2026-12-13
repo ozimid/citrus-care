@@ -32,14 +32,14 @@ export function todayDigest(input: TodayInput): TodayLine[] {
     const names = input.alert.plantNames.join(", ");
     const text =
       input.alert.kind === "frost"
-        ? `❄️ Frost ${input.alert.tempC}°C — protect ${names}`
+        ? `Frost ${input.alert.tempC}°C — protect ${names}`
         : input.alert.kind === "cold"
-          ? `🥶 Cold night ${input.alert.tempC}°C — consider covering ${names}`
-          : `🥵 Heat ${input.alert.tempC}°C — shade ${names}`;
+          ? `Cold night ${input.alert.tempC}°C — consider covering ${names}`
+          : `Heat ${input.alert.tempC}°C — shade ${names}`;
     lines.push({ kind: "alert", text });
   }
-  if (input.dueWater.length > 0) lines.push({ kind: "water", text: `💧 Water ${truncated(input.dueWater)}` });
+  if (input.dueWater.length > 0) lines.push({ kind: "water", text: `Water ${truncated(input.dueWater)}` });
   if (input.pruneWindowOpen.length > 0)
-    lines.push({ kind: "prune", text: `✂️ Pruning window open for ${truncated(input.pruneWindowOpen)}` });
+    lines.push({ kind: "prune", text: `Pruning window open for ${truncated(input.pruneWindowOpen)}` });
   return lines;
 }

@@ -1,3 +1,5 @@
+import { ChevronLeft, ChevronRight, Focus, Footprints, Frame, Image as Gallery, ScanQrCode, Sprout, Sun, type LucideIcon } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 import type { CameraView } from "expo-camera";
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Image, Linking, Pressable, StyleSheet, Text, View } from "react-native";
@@ -26,7 +28,7 @@ const GENERIC_PHOTO_ERROR = "Couldn't process that photo. Please try again.";
 /** The thumbnail flash after a walk shot. */
 const FLASH_MS = 900;
 
-const WALK_GREEN = "#059669";
+const WALK_GREEN = "#007554";
 const STALE_AMBER = "rgba(180,83,9,0.82)";
 
 /** One honest hint under the viewfinder; `text` overrides it (scan-to-bind). */
@@ -54,14 +56,14 @@ export function WalkModeLine() {
  * white glyph, announced as checked. */
 export function RoundButton({
   label,
-  glyph,
+  icon: Icon,
   onPress,
   size = 40,
   disabled = false,
   checked,
 }: {
   label: string;
-  glyph: string;
+  icon: LucideIcon;
   onPress: () => void;
   size?: number;
   disabled?: boolean;
@@ -80,7 +82,7 @@ export function RoundButton({
         { width: size, height: size, borderRadius: size / 2, opacity: disabled ? 0.4 : 1 },
       ]}
     >
-      <Text style={[styles.roundButtonGlyph, { fontSize: size >= 56 ? 22 : 16 }]}>{glyph}</Text>
+      <Icon color="#ffffff" size={size >= 56 ? 25 : 21} />
     </Pressable>
   );
 }
@@ -119,14 +121,14 @@ export function PlantChip({
         disabled={disabled}
         style={styles.plantChip}
       >
-        <Text style={styles.plantChipText} numberOfLines={1}>
-          {plantName ? `🪴 ${plantName}` : "New plant ✨ (tap to pick)"}
-        </Text>
+        <IconLabel icon={Sprout} size={17} style={styles.plantChipText} numberOfLines={1}>
+          {plantName || "New plant"}
+        </IconLabel>
       </Pressable>
     );
   }
   const number = tag ? `#${tag} · ` : "";
-  const main = plantName ? `${number}${stale ? "still on " : ""}🪴 ${plantName}` : "🪴 No plant yet";
+  const main = plantName ? `${number}${stale ? "still on " : ""}${plantName}` : "No plant yet";
   const where = position
     ? `${position.index} of ${position.total}${position.zone ? ` in ${position.zone}` : ""}`
     : "";
@@ -149,9 +151,9 @@ export function PlantChip({
       disabled={disabled}
       style={[styles.plantChip, styles.plantChipWalk, stale ? styles.plantChipStale : null]}
     >
-      <Text style={styles.plantChipText} numberOfLines={1}>
+      <IconLabel icon={Sprout} size={17} style={styles.plantChipText} numberOfLines={1}>
         {main}
-      </Text>
+      </IconLabel>
       <Text style={styles.plantChipSub} numberOfLines={1}>
         {sub}
       </Text>
@@ -181,12 +183,12 @@ export function WalkNav({
   return (
     <View style={styles.walkNav}>
       <View style={styles.navSide}>
-        <RoundButton label="Previous tree in walk order" glyph="◀" size={56} disabled={disabled} onPress={onPrev} />
+        <RoundButton label="Previous tree in walk order" icon={ChevronLeft} size={56} disabled={disabled} onPress={onPrev} />
         <Text style={styles.controlCaption}>Prev</Text>
       </View>
       {children}
       <View style={styles.navSide}>
-        <RoundButton label="Next tree in walk order" glyph="▶" size={56} disabled={disabled} onPress={onNext} />
+        <RoundButton label="Next tree in walk order" icon={ChevronRight} size={56} disabled={disabled} onPress={onNext} />
         <Text style={styles.controlCaption}>Next</Text>
       </View>
     </View>
@@ -244,7 +246,7 @@ export function WalkControls({
       <View style={styles.controls}>
         <View style={styles.sideControl} />
         <View style={styles.sideControl}>
-          <RoundButton label="Scan tag" glyph="▣" size={76} disabled={scanDisabled} onPress={onScan} />
+          <RoundButton label="Scan tag" icon={ScanQrCode} size={76} disabled={scanDisabled} onPress={onScan} />
           <Text style={styles.controlCaption}>Scan tag</Text>
         </View>
         <View style={styles.sideControl}>
@@ -257,7 +259,7 @@ export function WalkControls({
               onPress={onSkip}
               style={[styles.skipPill, { opacity: busy ? 0.5 : 1 }]}
             >
-              <Text style={styles.skipPillText}>Skip ▸</Text>
+              <IconLabel icon={ChevronRight} size={17} style={styles.skipPillText}>Skip</IconLabel>
             </Pressable>
           ) : null}
         </View>
@@ -284,7 +286,7 @@ export function WalkControls({
             )}
           </View>
           <View style={styles.sideControl}>
-            <RoundButton label="Scan tag" glyph="▣" size={56} disabled={scanDisabled} onPress={onScan} />
+            <RoundButton label="Scan tag" icon={ScanQrCode} size={56} disabled={scanDisabled} onPress={onScan} />
             <Text style={styles.controlCaption}>Scan tag</Text>
           </View>
           <View style={styles.sideControl}>
@@ -311,7 +313,7 @@ export function WalkControls({
       ) : null}
       <View style={styles.controls}>
         <View style={styles.sideControl}>
-          <RoundButton label={galleryLabel} glyph="🖼️" size={56} disabled={galleryDisabled} onPress={onGallery} />
+          <RoundButton label={galleryLabel} icon={Gallery} size={56} disabled={galleryDisabled} onPress={onGallery} />
           <Text style={styles.controlCaption}>Gallery</Text>
         </View>
         <Pressable
@@ -326,7 +328,7 @@ export function WalkControls({
         <View style={styles.sideControl}>
           <RoundButton
             label={walk ? "Walk mode on. Tap to turn off" : "Walk mode off. Tap to turn on"}
-            glyph="🚶"
+            icon={Footprints}
             size={56}
             checked={walk}
             disabled={!walkEnabled}
@@ -511,6 +513,8 @@ export function PermissionState({ denied, onRequest }: { denied: boolean; onRequ
   );
 }
 
+const tipIcons = { focus: Focus, light: Sun, frame: Frame };
+
 /** F36 — the "getting a good photo" guide: shown once on first open, and on
  * demand from the ? button. The tips themselves are pure (capture-modes.ts). */
 export function SnapTipsOverlay({ visible, onClose }: { visible: boolean; onClose: () => void }) {
@@ -519,15 +523,18 @@ export function SnapTipsOverlay({ visible, onClose }: { visible: boolean; onClos
     <View style={styles.tipsOverlay}>
       <View style={styles.tipsCard}>
         <Text style={styles.tipsTitle}>Getting a good photo</Text>
-        {SNAP_TIPS.map((tip) => (
-          <View key={tip.title} style={styles.tipRow}>
-            <Text style={styles.tipGlyph}>{tip.glyph}</Text>
-            <View style={styles.tipTextWrap}>
-              <Text style={styles.tipTitle}>{tip.title}</Text>
-              <Text style={styles.tipBody}>{tip.body}</Text>
+        {SNAP_TIPS.map((tip) => {
+          const Icon = tipIcons[tip.icon];
+          return (
+            <View key={tip.title} style={styles.tipRow}>
+              <Icon size={24} color="#74e3b1" />
+              <View style={styles.tipTextWrap}>
+                <Text style={styles.tipTitle}>{tip.title}</Text>
+                <Text style={styles.tipBody}>{tip.body}</Text>
+              </View>
             </View>
-          </View>
-        ))}
+          );
+        })}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close photo tips"
@@ -560,7 +567,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   roundButtonChecked: { backgroundColor: WALK_GREEN },
-  roundButtonGlyph: { color: "#ffffff", fontWeight: "600" },
   plantChip: {
     flex: 1,
     alignItems: "center",
@@ -680,7 +686,6 @@ const styles = StyleSheet.create({
   },
   tipsTitle: { color: "#ffffff", fontSize: 18, fontWeight: "700" },
   tipRow: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  tipGlyph: { fontSize: 22 },
   tipTextWrap: { flex: 1, gap: 2 },
   tipTitle: { color: "#ffffff", fontSize: 15, fontWeight: "600" },
   tipBody: { color: "rgba(255,255,255,0.75)", fontSize: 13, lineHeight: 19 },

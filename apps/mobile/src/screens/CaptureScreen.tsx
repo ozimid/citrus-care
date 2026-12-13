@@ -1,3 +1,4 @@
+import { CircleHelp, X } from "lucide-react-native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
@@ -544,7 +545,7 @@ export function CaptureScreen({ onClose, onAssessed, initialPlantId, scanTarget,
           {/* 48 dp: in walk mode Close is the keep-and-leave exit, load-bearing
               for a gloved thumb; held while a walk shot is still being saved
               so the "N photos kept" count is true. */}
-          <RoundButton label="Close" glyph="✕" size={48} disabled={walk && busy} onPress={close} />
+          <RoundButton label="Close" icon={X} size={48} disabled={walk && busy} onPress={close} />
           {bindMode ? (
             <Text style={styles.bindHeader} accessibilityRole="header" accessibilityLiveRegion="polite">
               Point at the code on {bindPlantName}
@@ -566,7 +567,7 @@ export function CaptureScreen({ onClose, onAssessed, initialPlantId, scanTarget,
           {bindMode ? (
             <View style={styles.topSpacer} />
           ) : (
-            <RoundButton label="Photo tips" glyph="?" size={48} onPress={() => setTipsOpen(true)} />
+            <RoundButton label="Photo tips" icon={CircleHelp} size={48} onPress={() => setTipsOpen(true)} />
           )}
         </View>
         {walk ? (
@@ -593,7 +594,7 @@ export function CaptureScreen({ onClose, onAssessed, initialPlantId, scanTarget,
         {plantsError ? <Text style={styles.error}>{GENERIC_PLANTS_ERROR}</Text> : null}
         {savedNotice ? (
           <Text style={styles.toast} accessibilityLiveRegion="polite">
-            ✓ {savedNotice}
+            {savedNotice}
           </Text>
         ) : null}
         {navNotice ? (

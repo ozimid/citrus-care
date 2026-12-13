@@ -1,3 +1,4 @@
+import { Check, X } from "lucide-react-native";
 // The cut technique as a PICTURE — the user's ask, verbatim: "show what it
 // means... not too much text." Three panels: the right cut flanked by the two
 // classic mistakes, each carrying only ✓/✗ and two or three words. Drawn with
@@ -63,7 +64,7 @@ function BudPanel({ kind, t }: { kind: Kind; t: Tokens }) {
           ]}
         />
       </View>
-      <Text style={[styles.mark, { color }]}>{good ? "✓" : "✗"}</Text>
+      {good ? <Check color={color} size={16} /> : <X color={color} size={16} />}
       <Text style={[styles.caption, { color: good ? t.text : t.sub }]} numberOfLines={1}>
         {BUD_CAPTION[kind]}
       </Text>
@@ -86,7 +87,7 @@ function CollarPanel({ kind, t }: { kind: Kind; t: Tokens }) {
         <View style={[styles.branch, { backgroundColor: budStem(t) }]} />
         <View style={[styles.cutVertical, { left: cutLeft, backgroundColor: color }]} />
       </View>
-      <Text style={[styles.mark, { color }]}>{good ? "✓" : "✗"}</Text>
+      {good ? <Check color={color} size={16} /> : <X color={color} size={16} />}
       <Text style={[styles.caption, { color: good ? t.text : t.sub }]} numberOfLines={1}>
         {COLLAR_CAPTION[kind]}
       </Text>
@@ -127,6 +128,5 @@ const styles = StyleSheet.create({
   },
   branch: { position: "absolute", left: 16, top: 25, width: 36, height: 6, borderRadius: 3 },
   cutVertical: { position: "absolute", top: 16, width: 3, height: 24, borderRadius: 1.5 },
-  mark: { fontSize: 14, fontWeight: "800" },
   caption: { fontSize: 10, fontWeight: "600" },
 });

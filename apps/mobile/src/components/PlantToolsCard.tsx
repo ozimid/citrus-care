@@ -1,3 +1,4 @@
+import { MessagesSquare, Scissors } from "lucide-react-native";
 // The two on-device tools that act on one plant rather than on one photo:
 // F38 "Ask about this plant" and F23 "Where to prune". Both open as modals over
 // the plant detail screen, and both own their own state — the detail screen
@@ -40,7 +41,9 @@ export function PlantToolsCard({ plant, t, onChanged }: Props) {
         onPress={() => setAsking(true)}
         style={[styles.tool, { borderColor: t.border, backgroundColor: t.card }]}
       >
-        <Text style={styles.glyph}>💬</Text>
+        <View style={[styles.toolIcon, { backgroundColor: t.tint }]}>
+          <MessagesSquare size={21} color={t.green} />
+        </View>
         <Text style={[styles.label, { color: t.text }]}>Ask about it</Text>
         <Text style={[styles.hint, { color: t.sub }]} numberOfLines={1}>
           Answers from this plant&apos;s own record
@@ -52,7 +55,9 @@ export function PlantToolsCard({ plant, t, onChanged }: Props) {
         onPress={() => setPruning(true)}
         style={[styles.tool, { borderColor: t.border, backgroundColor: t.card }]}
       >
-        <Text style={styles.glyph}>✂️</Text>
+        <View style={[styles.toolIcon, { backgroundColor: t.tint }]}>
+          <Scissors size={21} color={t.green} />
+        </View>
         <Text style={[styles.label, { color: t.text }]}>Where to prune</Text>
         <Text style={[styles.hint, { color: t.sub }]} numberOfLines={1}>
           Cuts marked on your photo
@@ -80,7 +85,7 @@ const styles = StyleSheet.create({
     minHeight: 84,
     justifyContent: "center",
   },
-  glyph: { fontSize: 18 },
+  toolIcon: { padding: 8, alignSelf: "flex-start", borderRadius: 8 },
   label: { fontSize: 14, fontWeight: "700" },
   hint: { fontSize: 11 },
 });

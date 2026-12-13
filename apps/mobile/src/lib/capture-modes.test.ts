@@ -50,10 +50,10 @@ describe("preselectedPlantId", () => {
 // removed framing square never did. Content must stay honest (no cloud talk)
 // and grounded in what actually helps the on-device model.
 describe("SNAP_TIPS", () => {
-  it("has three tips, each with glyph, title and body", () => {
+  it("has a distinct icon key, title and body for each tip", () => {
+    expect(SNAP_TIPS.map((tip) => tip.icon)).toEqual(["focus", "light", "frame"]);
     expect(SNAP_TIPS).toHaveLength(3);
     for (const tip of SNAP_TIPS) {
-      expect(tip.glyph.length).toBeGreaterThan(0);
       expect(tip.title.length).toBeGreaterThan(0);
       expect(tip.body.length).toBeGreaterThan(10);
     }

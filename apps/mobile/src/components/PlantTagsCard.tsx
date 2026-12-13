@@ -1,3 +1,5 @@
+import { Camera, ChevronDown, ChevronRight, Image as Gallery, ScanQrCode, type LucideIcon } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 // F39 Phase 3 — how one plant is identified on a walk (D-W4): the human
 // number on the stake (co-primary), the bound codes (SHA-256 digests of any
 // pre-printed QR sticker, or of a code the app generated for the user to write
@@ -405,7 +407,7 @@ export function PlantTagsCard({ plant, t, scheme, onChanged }: Props) {
       </Text>
       {notice ? (
         <Text style={[styles.notice, { color: t.green }]} accessibilityLiveRegion="polite">
-          ✓ {notice}
+          {notice}
         </Text>
       ) : null}
       {error ? (
@@ -482,7 +484,7 @@ export function PlantTagsCard({ plant, t, scheme, onChanged }: Props) {
           <View style={styles.switchText}>
             <Text style={[styles.switchLabel, { color: t.text }]}>Tag missing?</Text>
             <Text style={[styles.switchState, { color: plant.tag_missing ? amber : t.sub }]}>
-              {plant.tag_missing ? "⚠ Missing — re-tag this tree" : "On the tree"}
+              {plant.tag_missing ? "Missing — re-tag this tree" : "On the tree"}
             </Text>
           </View>
           <Switch
@@ -554,7 +556,7 @@ export function PlantTagsCard({ plant, t, scheme, onChanged }: Props) {
       ) : (
         <>
           <View style={styles.actions}>
-            <ActionButton label="Scan a code on this plant" text="📷 Scan a code" disabled={atCodeCap || busy} onPress={() => setScanning(true)} t={t} />
+            <ActionButton label="Scan a code on this plant" icon={ScanQrCode} text="Scan a code" disabled={atCodeCap || busy} onPress={() => setScanning(true)} t={t} />
             <ActionButton label="Generate a code for this plant" text="Generate a code" disabled={atCodeCap || busy} onPress={generate} t={t} />
           </View>
           <Text style={[styles.hint, { color: atCodeCap ? amber : t.sub }]}>
@@ -593,8 +595,8 @@ export function PlantTagsCard({ plant, t, scheme, onChanged }: Props) {
             </Text>
           )}
           <View style={styles.actions}>
-            <ActionButton label="Take a photo of the tag" text="📷 Take photo" disabled={busy} onPress={() => void addPhoto("camera")} t={t} />
-            <ActionButton label="Choose a photo of the tag" text="Choose photo" disabled={busy} onPress={() => void addPhoto("gallery")} t={t} />
+            <ActionButton label="Take a photo of the tag" icon={Camera} text="Take photo" disabled={busy} onPress={() => void addPhoto("camera")} t={t} />
+            <ActionButton label="Choose a photo of the tag" icon={Gallery} text="Choose photo" disabled={busy} onPress={() => void addPhoto("gallery")} t={t} />
           </View>
         </>
       )}
@@ -610,7 +612,7 @@ export function PlantTagsCard({ plant, t, scheme, onChanged }: Props) {
         style={styles.rulesHeader}
       >
         <Text style={[styles.sectionTitle, { color: t.text }]}>How to tag your trees</Text>
-        <Text style={[styles.rulesChevron, { color: t.sub }]}>{rulesExpanded ? "▾" : "▸"}</Text>
+        {rulesExpanded ? <ChevronDown size={18} color={t.sub} /> : <ChevronRight size={18} color={t.sub} />}
       </Pressable>
       {rulesExpanded
         ? TAGGING_RULES.map((rule) => (
@@ -643,6 +645,7 @@ export function PlantTagsCard({ plant, t, scheme, onChanged }: Props) {
 
 /** A ≥ 48 dp bordered button; tone carries colour, the text carries the word. */
 function ActionButton({
+  icon,
   label,
   text,
   onPress,
@@ -650,6 +653,7 @@ function ActionButton({
   tone = "neutral",
   disabled = false,
 }: {
+  icon?: LucideIcon;
   label: string;
   text: string;
   onPress: () => void;
@@ -674,9 +678,11 @@ function ActionButton({
         },
       ]}
     >
-      <Text style={[styles.buttonText, { color }]} numberOfLines={1}>
-        {text}
-      </Text>
+      {icon ? (
+        <IconLabel icon={icon} size={17} style={[styles.buttonText, { color }]}>{text}</IconLabel>
+      ) : (
+        <Text style={[styles.buttonText, { color }]} numberOfLines={1}>{text}</Text>
+      )}
     </Pressable>
   );
 }
@@ -768,7 +774,6 @@ const styles = StyleSheet.create({
   photoText: { flex: 1, gap: 8 },
   busy: { alignSelf: "flex-start" },
   rulesHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 48 },
-  rulesChevron: { fontSize: 16, fontWeight: "700", paddingHorizontal: 6 },
   ruleRow: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
   ruleBullet: { fontSize: 13, lineHeight: 18 },
   rule: { flex: 1, fontSize: 13, lineHeight: 18 },

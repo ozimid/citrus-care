@@ -11,18 +11,20 @@ export interface Tokens {
   sub: string;
   green: string;
   onGreen: string;
+  tint: string;
   danger: string;
 }
 
 export const themes: Record<"light" | "dark", Tokens> = {
   light: {
-    canvas: "#eef0ed",
+    canvas: "#f4f7f5",
     card: "#ffffff",
-    border: "#dfe3dd",
-    text: "#191c19",
-    sub: "#5c635c",
-    green: "#059669",
+    border: "#dbe5df",
+    text: "#142820",
+    sub: "#53655e",
+    green: "#007554",
     onGreen: "#ffffff",
+    tint: "#e1f4eb",
     danger: "#dc2626",
   },
   dark: {
@@ -33,6 +35,7 @@ export const themes: Record<"light" | "dark", Tokens> = {
     sub: "#a7ada5",
     green: "#34d399",
     onGreen: "#06281b",
+    tint: "#16382c",
     danger: "#f87171",
   },
 };

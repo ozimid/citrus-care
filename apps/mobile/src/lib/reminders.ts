@@ -49,7 +49,7 @@ export function reminderDate(from: Date, interval: ReminderInterval): Date {
 
 export function reminderContent(plantName: string): { title: string; body: string } {
   return {
-    title: `${plantName} is due for a check 🍋`,
+    title: `${plantName} is due for a check`,
     body: "Snap a quick photo to see how it's doing.",
   };
 }
@@ -215,7 +215,7 @@ export function wateringReminderContent(
   reason: string,
 ): { title: string; body: string } {
   return {
-    title: `Time to water ${plantName} 💧`,
+    title: `Time to water ${plantName}`,
     body: reason,
   };
 }
@@ -437,7 +437,7 @@ export function pruneReminderContent(
   packLabel: string,
 ): { title: string; body: string } {
   return {
-    title: `Time to prune ${plantName} ✂️`,
+    title: `Time to prune ${plantName}`,
     body: `The pruning window for a ${packLabel.toLowerCase()} opens now. Open the plant for where to cut.`,
   };
 }
@@ -522,19 +522,19 @@ export function weatherAlertContent(input: ScheduleWeatherAlertInput): { title: 
   const names = input.plantNames.join(", ");
   if (input.kind === "frost") {
     return {
-      title: `Frost coming: ${input.tempC}°C ❄️`,
+      title: `Frost coming: ${input.tempC}°C`,
       body: `Bring in or cover ${names} before tonight.`,
     };
   }
   if (input.kind === "cold") {
     // Honest words: below the plant's comfort range, but NOT freezing.
     return {
-      title: `Cold night coming: ${input.tempC}°C 🥶`,
+      title: `Cold night coming: ${input.tempC}°C`,
       body: `${names} will be below their comfort range — consider covering or moving them.`,
     };
   }
   return {
-    title: `Heat spike coming: ${input.tempC}°C 🥵`,
+    title: `Heat spike coming: ${input.tempC}°C`,
     body: `Shade and water ${names} — it will be above their comfort range.`,
   };
 }

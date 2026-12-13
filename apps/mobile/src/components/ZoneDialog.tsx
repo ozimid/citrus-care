@@ -1,3 +1,4 @@
+import { Check } from "lucide-react-native";
 // F39 Phase 3b — the Zones sheet's dialog and its two small controls, in
 // their own file so ZonesSheet stays under the 250-line guideline. ZoneDialog
 // is one form in two shapes: "Move <plant> to…" (a zone), and, with `bulk`,
@@ -88,7 +89,8 @@ function Chip({ text, selected, onPress, t }: { text: string; selected: boolean;
   const style = [styles.chip, { borderColor: selected ? t.green : t.border, backgroundColor: selected ? t.green : "transparent" }];
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={style}>
-      <Text style={[styles.chipText, { color: selected ? t.onGreen : t.text }]}>{selected ? "✓ " : ""}{text}</Text>
+      {selected && <Check color={t.onGreen} size={15} />}
+      <Text style={[styles.chipText, { color: selected ? t.onGreen : t.text }]}>{text}</Text>
     </Pressable>
   );
 }
@@ -119,7 +121,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 12, fontWeight: "600", textTransform: "uppercase", letterSpacing: 0.4, marginTop: 4 },
   input: { borderWidth: 1, borderRadius: RADIUS, minHeight: 48, paddingHorizontal: 12, fontSize: 16 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 13, minHeight: 40, justifyContent: "center" },
-  chipText: { fontSize: 13, fontWeight: "600" },
+  chip: { flexDirection: "row", alignItems: "center", gap: 5, borderWidth: 1, borderRadius: 999, paddingHorizontal: 13, minHeight: 40, justifyContent: "center" },
+  chipText: { flexShrink: 1, fontSize: 13, fontWeight: "600" },
   actions: { flexDirection: "row", gap: 8, marginTop: 6 },
 });

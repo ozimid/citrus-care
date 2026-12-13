@@ -1,3 +1,4 @@
+import { Square, SquareCheck } from "lucide-react-native";
 // The review screen's chrome (F39): the per-tile action sheet, the picker's
 // run toggle, the empty state and the fixed footer. The footer asks the
 // every-time question (D-W7): engine off/failed/crashed swaps the primary for
@@ -103,7 +104,7 @@ export function RunToggle({ on, onToggle, t }: { on: boolean; onToggle: () => vo
       onPress={onToggle}
       style={[styles.toggle, { borderColor: on ? t.green : t.border }]}
     >
-      <Text style={[styles.toggleBox, { color: on ? t.green : t.sub }]}>{on ? "☑" : "☐"}</Text>
+      {on ? <SquareCheck size={21} color={t.green} /> : <Square size={21} color={t.sub} />}
       <Text style={[styles.toggleText, { color: t.text }]}>
         Also the photos after this one, until the next one I assign
       </Text>
@@ -278,7 +279,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: RADIUS,
   },
-  toggleBox: { fontSize: 20 },
   toggleText: { flex: 1, fontSize: 14, lineHeight: 19 },
   emptyRoot: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 28, gap: 8 },

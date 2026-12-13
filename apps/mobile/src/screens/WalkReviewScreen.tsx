@@ -1,3 +1,4 @@
+import { X } from "lucide-react-native";
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, SectionList, StyleSheet, Text, View } from "react-native";
 import { useLocalEngine } from "../components/LocalEngineProvider";
@@ -338,7 +339,7 @@ export function WalkReviewScreen({
           hitSlop={10}
           style={[styles.back, { borderColor: t.border, backgroundColor: t.card }]}
         >
-          <Text style={[styles.backGlyph, { color: t.text }]}>✕</Text>
+          <X size={23} color={t.text} />
         </Pressable>
         <Text style={[styles.heading, { color: t.text }]} numberOfLines={1}>
           {plantFilter ? "Photos waiting for analysis" : "Check the plants"}
@@ -446,7 +447,6 @@ const styles = StyleSheet.create({
   root: { flex: 1, paddingTop: 68 },
   headerRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 20, marginBottom: 8 },
   back: { width: 48, height: 48, borderRadius: 24, borderWidth: StyleSheet.hairlineWidth, alignItems: "center", justifyContent: "center" },
-  backGlyph: { fontSize: 18, fontWeight: "600" },
   heading: { flex: 1, fontSize: 22, fontWeight: "600", letterSpacing: -0.4 },
   errorBanner: { fontSize: 13, paddingHorizontal: 20, marginBottom: 8 },
   pickerFoot: { fontSize: 13, lineHeight: 18, marginTop: 10, paddingHorizontal: 4 },

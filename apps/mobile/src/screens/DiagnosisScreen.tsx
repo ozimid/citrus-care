@@ -1,3 +1,5 @@
+import { Bell, CircleCheck, Sprout } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { AssessmentDiagnosis } from "@citrus/shared";
@@ -87,9 +89,9 @@ export function DiagnosisScreen({ diagnosis, plantId, plantName, onDone }: Props
       <View style={styles.header}>
         <Text style={[styles.heading, { color: t.text }]}>Diagnosis</Text>
         <View style={[styles.contextChip, { backgroundColor: t.card, borderColor: t.border }]}>
-          <Text style={[styles.contextChipText, { color: t.sub }]} numberOfLines={1}>
-            🪴 {plantName}
-          </Text>
+          <IconLabel icon={Sprout} size={17} style={[styles.contextChipText, { color: t.sub }]} numberOfLines={1}>
+            {plantName}
+          </IconLabel>
         </View>
       </View>
 
@@ -197,9 +199,9 @@ export function DiagnosisScreen({ diagnosis, plantId, plantName, onDone }: Props
 
         {reminder.kind === "set" ? (
           <View style={[styles.reminderSet, { borderColor: t.green }]}>
-            <Text style={[styles.reminderSetText, { color: t.green }]}>
-              ✓ Reminder set · {reminder.dateLabel}
-            </Text>
+            <IconLabel icon={CircleCheck} size={17} style={[styles.reminderSetText, { color: t.green }]}>
+              Reminder set · {reminder.dateLabel}
+            </IconLabel>
           </View>
         ) : (
           <Pressable
@@ -212,7 +214,7 @@ export function DiagnosisScreen({ diagnosis, plantId, plantName, onDone }: Props
             {reminder.kind === "setting" ? (
               <ActivityIndicator color={t.green} />
             ) : (
-              <Text style={[styles.remindText, { color: t.green }]}>🔔 Remind me {REMINDER_INTERVALS[interval].label}</Text>
+              <IconLabel icon={Bell} size={17} style={[styles.remindText, { color: t.green }]}>Remind me {REMINDER_INTERVALS[interval].label}</IconLabel>
             )}
           </Pressable>
         )}

@@ -102,7 +102,7 @@ export function TagScanSheet({
     return (
       <View style={styles.toastWrap} pointerEvents="none">
         <Text style={styles.toast} accessibilityLiveRegion="polite">
-          ✓ Switched to {plantName ?? "that plant"} · scanned
+          Switched to {plantName ?? "that plant"} · scanned
         </Text>
       </View>
     );

@@ -1,5 +1,6 @@
 import * as Application from "expo-application";
-import { Citrus, Play } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
+import { Bell, Boxes, Citrus, Coffee, Cpu, Database, FileSpreadsheet, HeartHandshake, Import, Info, Mail, Play, Share2 } from "lucide-react-native";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -127,18 +128,18 @@ export function ProfileScreen() {
       )}
 
       <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-        <Text style={[styles.label, { color: t.sub }]}>Reminders</Text>
+        <IconLabel icon={Bell} style={[styles.label, { color: t.green }]}>Reminders</IconLabel>
         {reminders === null ? (
           <ActivityIndicator color={t.green} />
         ) : reminders.length === 0 ? (
           <Text style={[styles.remindersEmpty, { color: t.sub }]}>
-            None scheduled. Set one from a diagnosis to get a re-check nudge.
+            No reminders scheduled.
           </Text>
         ) : (
           reminders.map((r) => (
             <View key={r.id} style={styles.reminderRow}>
               <Text style={[styles.reminderText, { color: t.text }]} numberOfLines={1}>
-                🔔 {r.plantName} · {r.dateLabel}
+                {r.plantName} · {r.dateLabel}
               </Text>
               <Pressable
                 accessibilityRole="button"
@@ -162,7 +163,7 @@ export function ProfileScreen() {
       <SupportCard />
 
       <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-        <Text style={[styles.label, { color: t.sub }]}>About</Text>
+        <IconLabel icon={Info} style={[styles.label, { color: t.green }]}>About</IconLabel>
         <View style={styles.aboutRow}>
           <Text style={[styles.aboutKey, { color: t.sub }]}>App version</Text>
           <Text style={[styles.aboutValue, { color: t.text }]} numberOfLines={1}>
@@ -294,7 +295,7 @@ function DataCard() {
 
   return (
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-      <Text style={[styles.label, { color: t.sub }]}>Your data</Text>
+      <IconLabel icon={Database} style={[styles.label, { color: t.green }]}>Your data</IconLabel>
       <Text style={[styles.dataBody, { color: t.sub }]}>
         Everything lives on this phone — and it&apos;s gone if you lose it. Export a backup of your
         plants, history, photos and the questions you&apos;ve asked about each plant, so you can
@@ -322,7 +323,7 @@ function DataCard() {
           {busy === "export" ? (
             <ActivityIndicator color={t.sub} />
           ) : (
-            <Text style={[styles.dataButtonText, { color: t.text }]}>Export backup</Text>
+            <IconLabel icon={Share2} size={17} style={[styles.dataButtonText, { color: t.text }]}>Export backup</IconLabel>
           )}
         </Pressable>
         <Pressable
@@ -335,7 +336,7 @@ function DataCard() {
           {busy === "import" ? (
             <ActivityIndicator color={t.sub} />
           ) : (
-            <Text style={[styles.dataButtonText, { color: t.text }]}>Import</Text>
+            <IconLabel icon={Import} size={17} style={[styles.dataButtonText, { color: t.text }]}>Import</IconLabel>
           )}
         </Pressable>
       </View>
@@ -356,7 +357,7 @@ function DataCard() {
         {busy === "csv" ? (
           <ActivityIndicator color={t.sub} />
         ) : (
-          <Text style={[styles.dataButtonText, { color: t.text }]}>Export spreadsheet (CSV)</Text>
+          <IconLabel icon={FileSpreadsheet} size={17} style={[styles.dataButtonText, { color: t.text }]}>Export spreadsheet (CSV)</IconLabel>
         )}
       </Pressable>
     </View>
@@ -386,7 +387,7 @@ function SupportCard() {
 
   return (
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-      <Text style={[styles.label, { color: t.sub }]}>Support & feedback</Text>
+      <IconLabel icon={HeartHandshake} style={[styles.label, { color: t.green }]}>Support & feedback</IconLabel>
       <Text style={[styles.dataBody, { color: t.sub }]}>
         Citrus Care is free and has no ads. Feedback and coffees both help.
       </Text>
@@ -398,7 +399,7 @@ function SupportCard() {
           // Web parity (user feedback): the landing's BMC button is amber.
           style={[styles.dataButton, { borderColor: "#fbbf24", backgroundColor: "#fbbf24" }]}
         >
-          <Text style={[styles.dataButtonText, { color: "#1c1917" }]}>☕ Buy me a coffee</Text>
+          <IconLabel icon={Coffee} size={17} style={[styles.dataButtonText, { color: "#1c1917" }]}>Buy me a coffee</IconLabel>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -406,7 +407,7 @@ function SupportCard() {
           onPress={openFeedback}
           style={[styles.dataButton, { borderColor: t.border }]}
         >
-          <Text style={[styles.dataButtonText, { color: t.text }]}>Send feedback</Text>
+          <IconLabel icon={Mail} size={17} style={[styles.dataButtonText, { color: t.text }]}>Send feedback</IconLabel>
         </Pressable>
       </View>
     </View>
@@ -464,7 +465,7 @@ function LocalEngineCard() {
   const failed = state.kind === "failed" || state.kind === "crashed";
   return (
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-      <Text style={[styles.label, { color: t.sub }]}>On-device AI</Text>
+      <IconLabel icon={Cpu} style={[styles.label, { color: t.green }]}>On-device AI</IconLabel>
       <View style={styles.engineRow}>
         <Text style={[styles.engineStatus, { color: failed ? t.danger : t.text }]}>
           {localEngineStatusLabel(state)}
@@ -628,7 +629,7 @@ function ModelCard() {
 
   return (
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-      <Text style={[styles.label, { color: t.sub }]}>Model</Text>
+      <IconLabel icon={Boxes} style={[styles.label, { color: t.green }]}>Model</IconLabel>
       <View style={styles.engineRow}>
         <Text style={[styles.engineStatus, { color: t.text }]} numberOfLines={1}>
           {spec.label}
@@ -739,16 +740,16 @@ function openLicence(url: string, licence: string) {
 }
 
 const styles = StyleSheet.create({
-  container: { paddingTop: 68, paddingHorizontal: 20, paddingBottom: 110, gap: 14 },
+  container: { paddingTop: 52, paddingHorizontal: 20, paddingBottom: 110, gap: 14 },
   header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  heading: { fontSize: 24, fontWeight: "600" },
+  heading: { fontSize: 24, fontWeight: "700" },
   card: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADIUS,
     padding: 16,
-    gap: 4,
+    gap: 8,
   },
-  label: { fontSize: 12 },
+  label: { fontSize: 15, fontWeight: "700" },
   harvest: { flexDirection: "row", alignItems: "center", gap: 12 },
   harvestTitle: { flex: 1, fontSize: 16, fontWeight: "600" },
   remindersEmpty: { fontSize: 13, lineHeight: 19 },
@@ -780,7 +781,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  dataButtonText: { fontSize: 14, fontWeight: "600" },
+  dataButtonText: { textAlign: "center", fontSize: 14, fontWeight: "600" },
   csvButton: { flex: 0 },
   csvNote: { marginTop: 10, marginBottom: 6 },
   engineRow: {

@@ -1,3 +1,4 @@
+import { MoveHorizontal } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Image, PanResponder, StyleSheet, Text, View, type ImageURISource } from "react-native";
 import { INITIAL_SLIDER_POSITION, sliderPositionFromX } from "../lib/slider";
@@ -76,7 +77,7 @@ export function BeforeAfterSlider({ before, after, t }: Props) {
         </View>
         <View style={[styles.divider, { left: `${position}%` }]} pointerEvents="none">
           <View style={styles.handle}>
-            <Text style={styles.handleGlyph}>↔</Text>
+            <MoveHorizontal color="#111111" size={16} />
           </View>
         </View>
       </View>
@@ -124,7 +125,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  handleGlyph: { color: "#111111", fontSize: 13, fontWeight: "700" },
   tag: {
     position: "absolute",
     top: 8,

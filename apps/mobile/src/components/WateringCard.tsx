@@ -1,3 +1,5 @@
+import { Bell, CircleCheck, Droplets } from "lucide-react-native";
+import { IconLabel } from "../components/IconLabel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalEngine } from "./LocalEngineProvider";
@@ -188,7 +190,7 @@ export function WateringCard({ plant, createdAt, t, onProfileGenerated }: Props)
   return (
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
       <View style={styles.titleRow}>
-        <Text style={[styles.title, { color: t.text }]}>💧 Watering</Text>
+        <IconLabel icon={Droplets} size={19} style={[styles.title, { color: t.text }]}>Watering</IconLabel>
         {phase.kind === "ready" && phase.plan.isDue ? (
           <View style={[styles.chip, { backgroundColor: t.green + "22" }]}>
             <Text style={[styles.chipText, { color: t.green }]}>Needs water</Text>
@@ -262,9 +264,9 @@ export function WateringCard({ plant, createdAt, t, onProfileGenerated }: Props)
               onPress={remindMe}
               style={[styles.secondary, { borderColor: t.border }]}
             >
-              <Text style={[styles.secondaryText, { color: t.sub }]}>
-                {reminderSet ? "Reminder set ✓" : "Remind me"}
-              </Text>
+              <IconLabel icon={reminderSet ? CircleCheck : Bell} size={17} style={[styles.secondaryText, { color: t.sub }]}>
+                {reminderSet ? "Reminder set" : "Remind me"}
+              </IconLabel>
             </Pressable>
           </View>
         </>

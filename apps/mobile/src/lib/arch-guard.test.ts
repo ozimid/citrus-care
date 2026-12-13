@@ -78,6 +78,15 @@ describe("guard self-check (fixtures)", () => {
   });
 });
 
+describe("mobile icon system", () => {
+  it("uses vector icons instead of platform emoji for built-in controls", () => {
+    const violations = SOURCE_FILES.filter((file) => file.endsWith(".tsx"))
+      .filter((file) => /\p{Emoji_Presentation}|\uFE0F/u.test(readFileSync(file, "utf8")))
+      .map((file) => file.slice(MOBILE_ROOT.length + 1));
+    expect(violations).toEqual([]);
+  });
+});
+
 describe("D-17: no backend, no accounts, no cloud AI", () => {
   it("no source file imports a banned module", () => {
     const violations = SOURCE_FILES.flatMap((file) =>

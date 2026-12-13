@@ -64,7 +64,7 @@ describe("reminderDate", () => {
 describe("reminderContent", () => {
   it("names the plant in the design-doc style", () => {
     const content = reminderContent("Meyer Lemon");
-    expect(content.title).toBe("Meyer Lemon is due for a check 🍋");
+    expect(content.title).toBe("Meyer Lemon is due for a check");
     expect(content.body).toBe("Snap a quick photo to see how it's doing.");
   });
 });
@@ -131,7 +131,7 @@ describe("scheduleReminder", () => {
     expect(scheduled).toHaveLength(1);
     expect(scheduled[0]).toEqual({
       content: {
-        title: "Meyer Lemon is due for a check 🍋",
+        title: "Meyer Lemon is due for a check",
         body: "Snap a quick photo to see how it's doing.",
         data: {
           plantId: "plant-1",
