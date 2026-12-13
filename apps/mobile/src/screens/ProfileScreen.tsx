@@ -1,4 +1,5 @@
 import * as Application from "expo-application";
+import { Citrus, Play } from "lucide-react-native";
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -58,11 +59,15 @@ import { useTheme } from "../lib/theme-io";
 const VlmSpikeScreen = lazy(() =>
   import("./VlmSpikeScreen").then((m) => ({ default: m.VlmSpikeScreen })),
 );
+const HarvestScreen = lazy(() =>
+  import("./HarvestScreen").then((m) => ({ default: m.HarvestScreen })),
+);
 
 export function ProfileScreen() {
   const { t } = useTheme();
   const [reminders, setReminders] = useState<ReminderListItem[] | null>(null);
   const [spikeOpen, setSpikeOpen] = useState(false);
+  const [harvestOpen, setHarvestOpen] = useState(false);
 
   const loadReminders = useCallback(async () => {
     try {
@@ -96,6 +101,26 @@ export function ProfileScreen() {
       showsVerticalScrollIndicator={false}
     >
       <Text style={[styles.heading, { color: t.text }]}>Profile</Text>
+
+      {Platform.OS === "android" && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Play Citrus harvest"
+          onPress={() => setHarvestOpen(true)}
+          style={[styles.card, styles.harvest, { backgroundColor: t.card, borderColor: t.border }]}
+        >
+          <Citrus color="#d7610f" fill="#ffcf53" size={25} />
+          <Text style={[styles.harvestTitle, { color: t.text }]}>Citrus harvest</Text>
+          <Play size={20} color={t.green} fill={t.green} />
+        </Pressable>
+      )}
+      {harvestOpen && (
+        <Modal visible statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={() => setHarvestOpen(false)}>
+          <Suspense fallback={<ActivityIndicator style={styles.spikeFallback} color={t.green} />}>
+            <HarvestScreen onClose={() => setHarvestOpen(false)} />
+          </Suspense>
+        </Modal>
+      )}
 
       <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
         <Text style={[styles.label, { color: t.sub }]}>Reminders</Text>
@@ -719,6 +744,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   label: { fontSize: 12 },
+  harvest: { flexDirection: "row", alignItems: "center", gap: 12 },
+  harvestTitle: { flex: 1, fontSize: 16, fontWeight: "600" },
   remindersEmpty: { fontSize: 13, lineHeight: 19 },
   reminderRow: {
     flexDirection: "row",
