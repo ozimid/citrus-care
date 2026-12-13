@@ -14,6 +14,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { AppUpdateButton } from "../components/AppUpdateButton";
 import { useLocalEngine } from "../components/LocalEngineProvider";
 import {
   insufficientStorageMessage,
@@ -100,7 +101,10 @@ export function ProfileScreen() {
       contentContainerStyle={styles.container}
       showsVerticalScrollIndicator={false}
     >
-      <Text style={[styles.heading, { color: t.text }]}>Profile</Text>
+      <View style={styles.header}>
+        <Text style={[styles.heading, { color: t.text }]}>Profile</Text>
+        <AppUpdateButton />
+      </View>
 
       {Platform.OS === "android" && (
         <Pressable
@@ -736,7 +740,8 @@ function openLicence(url: string, licence: string) {
 
 const styles = StyleSheet.create({
   container: { paddingTop: 68, paddingHorizontal: 20, paddingBottom: 110, gap: 14 },
-  heading: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  header: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 },
+  heading: { fontSize: 24, fontWeight: "600" },
   card: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: RADIUS,

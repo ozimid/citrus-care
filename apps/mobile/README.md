@@ -1,8 +1,8 @@
 # Citrus Care — Mobile (Expo)
 
 **This app is the product.** Photo-driven plant care that runs entirely on the phone: no accounts, no
-server, no API keys, and nothing ever leaves the device except the one-time model download and anonymous
-weather lookups (locked decision **D-17**).
+server, no API keys. Network use is limited to model downloads, anonymous weather lookups and
+user-initiated Android update checks. No plant records or photos are sent.
 
 ## What it does
 
@@ -61,6 +61,18 @@ JAVA_HOME=/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
 ANDROID_HOME=~/Library/Android/sdk \
 npx eas-cli build --local --profile preview --platform android --output ./build-local.apk
 ```
+
+### Updating existing installs
+
+For v0.2.1 and earlier, open the new signed `citrus-care.apk` once and select **Update** in Android.
+Do not uninstall: uninstalling removes local data. From v0.2.2, **Profile > Check for updates**
+looks up the public GitHub release only on request. **Update** opens the versioned APK download in
+the browser. Android still asks for confirmation when the downloaded file is opened.
+
+For each release, increase the stable `X.Y.Z` version and Android `versionCode`, keep
+`com.citruscare.app` and the existing EAS signing key, and attach `citrus-care.apk` to the
+matching `vX.Y.Z` GitHub release. Verify the signer against the previous public APK and test
+installing over it before publishing. A build with a separate preview app ID is not an update.
 
 ## Architecture: the pure / `-io` split
 
