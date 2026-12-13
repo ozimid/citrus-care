@@ -277,10 +277,8 @@ export function firstRunSetupCard(
       };
     case "preparing":
       return { title: "Getting the AI ready…", body: "A few seconds.", cta: null };
-    // Both recovery states have a fix the retry button cannot reach: the
-    // other model. "Didn't finish" is usually disk, "crashed" is usually
-    // memory, and the light model asks for far less of both — so the chooser
-    // stays on screen here and the copy points at it.
+    // A driver mismatch can prevent either model from loading, even
+    // with enough storage and RAM. Keep both options available.
     case "failed":
       return {
         title: "AI setup didn't finish",
@@ -289,8 +287,8 @@ export function firstRunSetupCard(
       };
     case "crashed":
       return {
-        title: "The AI crashed this phone last time",
-        body: "It may not have enough free memory. Close other apps and retry, or switch to the smaller model below — it asks for less memory. You can also leave it off; the rest of the app works without it.",
+        title: "AI paused after an app crash",
+        body: "This phone may be low on memory or incompatible with the model. Close other apps and retry, or choose the other model below. The rest of the app works without AI.",
         cta: "retry",
       };
     case "ready":

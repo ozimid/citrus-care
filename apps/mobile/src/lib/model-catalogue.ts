@@ -104,7 +104,7 @@ export const MODEL_CATALOGUE: Record<ModelId, ModelSpec> = {
     // 648,917,376 (.pte) + 4,733,040 (tokenizer)
     bytes: 653_650_416,
     blurb:
-      "The light one. Much smaller download, lowest memory use, and it runs on phones the heavy one cannot. It should answer faster, though nothing in this app has timed it — and it has never run this app's prompts, so how it reads plants has not been measured.",
+      "The smaller download. Uses less memory and can run on some phones that cannot load Gemma. It may return a response the app cannot use.",
     // A 450M model quantized to 8da4w: the weights are well under a gigabyte
     // and the runtime footprint with them. The bar has to clear the phones
     // this model exists for — expo-device reports ActivityManager's totalMem,
@@ -203,16 +203,14 @@ export function serializeModelChoice(id: ModelId): string {
  * calibration error as asserting superiority. Worse, it buried the one
  * provenance fact that makes the choice informed: this app's prompts, and the
  * pruning `box_2d` convention (D-P2), were written and tuned against Gemma
- * (docs/design/plant-tools.md §4c). The light model has never run them here.
- * Say that; claim nothing about which reads a leaf better, because nobody
- * compared them. */
+ * (docs/design/plant-tools.md §4c). A preview on one plant is not a
+ * comparison of diagnostic accuracy. */
 export function modelTestingNote(): string {
   const lfm = MODEL_CATALOGUE["lfm2-5-vl-450m"];
   const gemma = MODEL_CATALOGUE["gemma4-e2b"];
   return (
-    `We have not compared the two on plant photos, so we can't say which reads a leaf better. ` +
-    `What we can say: this app's prompts were written and tested against ${gemma.label} — ` +
-    `${lfm.label} has never run them here. It is a far smaller download and should answer faster.`
+    `The app's prompts were designed for ${gemma.label}. ` +
+    `We haven't measured how its accuracy compares with ${lfm.label}.`
   );
 }
 

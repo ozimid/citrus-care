@@ -23,8 +23,7 @@ initExecutorch({ resourceFetcher: ExpoResourceFetcher });
  * Anything the catalogue doesn't recognise can't reach here: ModelId is the
  * only input, and model-catalogue's parse falls back to the default.
  *
- * Prompts and the go/no-go bar were tuned on Gemma; neither model has been
- * measured on real plant photos, which is exactly what the setup copy says. */
+ * Prompts and the go/no-go bar were tuned on Gemma. */
 export function localModelFor(id: ModelId) {
   return id === "gemma4-e2b"
     ? models.llm.gemma4_e2b_multimodal()

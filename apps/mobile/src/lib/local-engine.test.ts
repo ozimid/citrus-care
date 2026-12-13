@@ -352,9 +352,12 @@ describe("firstRunSetupCard", () => {
     expect(card?.body).not.toMatch(/gemini|cloud/i);
   });
 
-  // Both recovery states have the same real fix the retry button can't reach:
-  // a smaller model. "Setup didn't finish" is usually disk, "crashed last
-  // time" is usually memory — the light model asks for less of both.
+  it("never recommends a smaller model when the lightest one failed", () => {
+    const card = firstRunSetupCard({ kind: "crashed" }, "lfm2-5-vl-450m");
+    expect(card?.body).not.toMatch(/smaller model/i);
+    expect(card?.title).not.toMatch(/crashed this phone/i);
+  });
+
   it("points both recovery states at the other model, not just at retry", () => {
     expect(firstRunSetupCard({ kind: "failed" }, DEFAULT_MODEL_ID)?.body).toMatch(
       /other model|smaller model/i,

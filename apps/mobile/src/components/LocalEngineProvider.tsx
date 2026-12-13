@@ -23,6 +23,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { Alert } from "react-native";
+import { createInferenceQueue } from "../lib/inference-queue";
 import { useKeepAwakeWhile } from "../lib/keep-awake-io";
 import {
   armLoadSentinel,
@@ -45,11 +47,6 @@ import {
   saveModelChoice,
 } from "../lib/model-choice-io";
 import type { LocalGenerate } from "./LocalEngineSession";
-
-/** How long a model switch waits for an interrupted generation to return
- * before remounting anyway. The interrupt lands in well under a second in
- * practice; this is only the ceiling that keeps the control from hanging. */
-const SWITCH_DRAIN_MS = 2000;
 
 const LocalEngineSession = lazy(() =>
   import("./LocalEngineSession").then((m) => ({ default: m.LocalEngineSession })),
@@ -147,10 +144,7 @@ export function LocalEngineProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState(0);
   const generateRef = useRef<LocalGenerate | null>(null);
   const interruptRef = useRef<(() => void) | null>(null);
-  // Single-flight FIFO tail: the native session runs one generate at a time, so
-  // every request chains behind the previous (a care-profile call and a
-  // diagnosis call must not overlap on the one session).
-  const generateTailRef = useRef<Promise<unknown>>(Promise.resolve());
+  const [queue] = useState(createInferenceQueue);
 
   const refreshDownloaded = useCallback(() => {
     downloadedModelIds()
@@ -232,11 +226,24 @@ export function LocalEngineProvider({ children }: { children: ReactNode }) {
     generateRef.current = null;
   }, []);
 
+  // ExecuTorch throws from useLLM's unmount cleanup while generating.
+  // An interrupt is only a request to stop, not permission to unload.
+  // Check synchronously, before changing either the stored or live choice.
+  const canUnload = useCallback(() => {
+    if (!queue.busy) return true;
+    Alert.alert(
+      "The model is still busy",
+      "Wait for the current request to finish, then try again. If the model stays busy, close and reopen the app.",
+    );
+    return false;
+  }, [queue]);
+
   const setEnabled = useCallback(
     (enabled: boolean) => {
       // Disabling keeps the downloaded files — it only unmounts the session
       // and stops the router from choosing it. Any explicit toggle is consent
       // to try again, so the crash block lifts.
+      if (!enabled && !canUnload()) return;
       if (!enabled) clearSession();
       setCrashedLastLoad(false);
       if (!enabled) clearLoadSentinel().catch(() => {});
@@ -254,62 +261,37 @@ export function LocalEngineProvider({ children }: { children: ReactNode }) {
       }
       update({ ...settingsRef.current, enabled });
     },
-    [clearSession, update],
+    [canUnload, clearSession, update],
   );
 
   /** Switch models. Persists first (so a crash mid-switch still lands on the
    * model the user picked), then remounts the session — the old one is torn
    * down by the key change, exactly like retry(). The previous model's files
-   * are left alone: Profile → Free up space is the only thing that deletes.
-   *
-   * The remount must NOT happen under a running generation. The key change
-   * unmounts LocalEngineSession, useLLM's cleanup calls controller.delete(),
-   * and delete() THROWS while the native model is generating ("You cannot
-   * delete the model now. You need to interrupt it first.") — from a commit-
-   * phase cleanup, with the boundary itself being torn down. Background
-   * generation is reachable from a screen the user can leave (the care-profile
-   * call), so this is not hypothetical. Interrupt, let the FIFO tail settle,
-   * then swap — and give the new session a FRESH tail, or its first request
-   * would queue behind the abandoned promise for ever. */
+   * are left alone: Profile → Free up space is the only thing that deletes. */
   const setModelId = useCallback(
     (id: ModelId) => {
+      if (modelIdRef.current === id || !canUnload()) return;
       saveModelChoice(id).catch((e) =>
         console.error("[LocalEngineProvider] model choice save failed:", (e as Error).message),
       );
-      if (modelIdRef.current === id) return;
-      // Claimed immediately so a second tap can't queue a second swap.
+      // The setup card calls setEnabled in this same event.
       modelIdRef.current = id;
-      interruptRef.current?.();
-      const settled = generateTailRef.current.then(
-        () => undefined,
-        () => undefined,
-      );
-      const swap = () => {
-        generateTailRef.current = Promise.resolve();
-        setModelIdState(id);
-        setCrashedLastLoad(false);
-        clearSession();
-        setSession((s) => s + 1);
-      };
-      // Bounded wait: an interrupt only makes the native call return once it
-      // honours the stop. If it never does, the switch still has to happen —
-      // a control that silently does nothing is worse than the rare throw the
-      // boundary already catches.
-      void Promise.race([
-        settled,
-        new Promise<void>((resolve) => setTimeout(resolve, SWITCH_DRAIN_MS)),
-      ]).then(swap);
+      clearSession();
+      setModelIdState(id);
+      setCrashedLastLoad(false);
+      setSession((s) => s + 1);
     },
-    [clearSession],
+    [canUnload, clearSession],
   );
 
   const retry = useCallback(() => {
+    if (!canUnload()) return;
     // Explicit retry lifts the crash block; the mount effect re-arms the
     // sentinel, so a second crash is caught the same way.
     setCrashedLastLoad(false);
     clearSession();
     setSession((s) => s + 1);
-  }, [clearSession]);
+  }, [canUnload, clearSession]);
 
   const value = useMemo<LocalEngineContextValue>(
     () => ({
@@ -323,22 +305,16 @@ export function LocalEngineProvider({ children }: { children: ReactNode }) {
       setEnabled,
       retry,
       isReady: () => shouldRouteLocal(stateRef.current) && generateRef.current !== null,
-      generate: (req) => {
-        // Chain behind whatever is already running (FIFO single-flight). The
-        // tail swallows errors so one failed request never wedges the queue.
-        const run = generateTailRef.current.catch(() => {}).then(() => {
+      generate: (req) =>
+        queue.run(() => {
           const fn = generateRef.current;
           if (!fn) throw new Error("local engine session is not loaded");
           return fn(req);
-        });
-        generateTailRef.current = run.catch(() => {});
-        return run;
-      },
+        }),
       interrupt: () => interruptRef.current?.(),
-      // The tail already swallows errors; settle to void either way.
-      whenIdle: () => generateTailRef.current.then(() => undefined, () => undefined),
+      whenIdle: queue.whenIdle,
     }),
-    [state, settings, modelId, setModelId, downloadedIds, refreshDownloaded, setEnabled, retry],
+    [state, settings, modelId, setModelId, downloadedIds, refreshDownloaded, setEnabled, retry, queue],
   );
 
   const onGenerate = useCallback((fn: LocalGenerate | null) => {
@@ -363,8 +339,7 @@ export function LocalEngineProvider({ children }: { children: ReactNode }) {
         // nothing to show while it loads — the Profile row reports progress.
         // The model id is part of the key: switching models tears the old
         // session down and builds a new one, never swaps weights underneath a
-        // live one — setModelId interrupts and drains the FIFO tail before it
-        // lets the key change, so the unmount never meets a running generate.
+        // live one. Only an idle session can be replaced.
         <SessionBoundary key={`${modelId}:${session}`} onError={onSessionCrash}>
           <Suspense fallback={null}>
             <LocalEngineSession

@@ -77,14 +77,9 @@ describe("MODEL_CATALOGUE (the regression that catches a size lie)", () => {
     }
   });
 
-  // The blurbs used to assert a symmetry that is false: this app's prompts and
-  // its pruning box format were written and tuned against Gemma, and the light
-  // model has never run them here. That is the one KNOWN asymmetry, and it is
-  // about provenance, not quality — so it must be stated, and no speed or
-  // accuracy claim may be dressed up as measured.
-  it("states the provenance asymmetry, and claims no timing it never took", () => {
+  it("states prompt provenance and avoids generalizing from emulator timings", () => {
     expect(MODEL_CATALOGUE["gemma4-e2b"].blurb).toMatch(/prompt/i);
-    expect(MODEL_CATALOGUE["lfm2-5-vl-450m"].blurb).toMatch(/not been measured|never run/i);
+    expect(MODEL_CATALOGUE["lfm2-5-vl-450m"].blurb).not.toMatch(/never run|answer faster/i);
     // "fastest per photo" was a measurement nobody made.
     expect(MODEL_CATALOGUE["lfm2-5-vl-450m"].blurb).not.toMatch(/\bfastest\b/i);
   });
@@ -140,8 +135,9 @@ describe("modelTestingNote", () => {
     expect(note).not.toMatch(/neither model has been tested/i);
   });
 
-  it("says the comparison was never made, and names the provenance asymmetry", () => {
-    expect(note).toMatch(/have not compared|haven't compared/i);
+  it("distinguishes the Android preview from an accuracy comparison", () => {
+    expect(note).not.toMatch(/never run|answer faster/i);
+    expect(note).toMatch(/accuracy/i);
     expect(note).toMatch(/prompt/i);
     expect(note).toContain(MODEL_CATALOGUE["gemma4-e2b"].label);
     expect(note).toContain(MODEL_CATALOGUE["lfm2-5-vl-450m"].label);
