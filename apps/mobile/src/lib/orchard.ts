@@ -1,6 +1,9 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { crop } from "./harvest";
+import { branches } from "./pruning-game";
+
+export type OrchardMode = "harvest" | "prune";
 
 const { cos, sin, PI } = Math;
 const vec = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -27,10 +30,11 @@ function leaf() {
   return blade;
 }
 
-// Bake the stationary parts together so every twig and petal doesn't need
-// its own draw call. Only the nine individually pickable fruit move.
-function treeGeometry() {
+// One draw call for the trunk, pot and fixed canopy, plus one for each
+// independently moving object. Branches are built in tree-local space.
+function treeGeometry(mode: OrchardMode) {
   const parts: THREE.BufferGeometry[] = [];
+  const limbs: THREE.BufferGeometry[] = [];
   function add(geometry: THREE.BufferGeometry, tint: number) {
     const color = new THREE.Color(tint);
     const colors: number[] = [];
@@ -40,12 +44,12 @@ function treeGeometry() {
     geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
     parts.push(geometry);
   }
-  function stem(from: THREE.Vector3, to: THREE.Vector3, thickness: number) {
+  function stem(from: THREE.Vector3, to: THREE.Vector3, thickness: number, color?: number) {
     const tip = thickness * 0.64;
     const branch = new THREE.CylinderGeometry(tip, thickness, from.distanceTo(to) + tip, 9);
     branch.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(vec(0, 1, 0), to.clone().sub(from).normalize()));
     branch.translate(...from.clone().lerp(to, 0.5).toArray());
-    add(branch, thickness < 0.04 ? 0x628137 : 0x915133);
+    add(branch, color ?? (thickness < 0.04 ? 0x628137 : 0x915133));
   }
   const blade = leaf();
   function sprig(base: THREE.Vector3, angle: number, length: number) {
@@ -88,7 +92,7 @@ function treeGeometry() {
   stem(middle, crown, 0.09);
   stem(crown, vec(0, 2, 0), 0.058);
   sprig(vec(0, 1.98, 0), 1.1, 0.66);
-  crop.forEach(({ angle, height, radius }, i) => {
+  if (mode === "harvest") crop.forEach(({ angle, height, radius }, i) => {
     const a = angle * PI / 180;
     const base = i < 3 ? middle : i < 6 ? vec(0, -0.19, 0) : fork;
     const elbow = polar(a - 0.23, height + 0.23, radius * 0.55);
@@ -104,6 +108,25 @@ function treeGeometry() {
     blossom(twig.clone().add(polar(a - 0.77, 0, 0.07)), a - 0.77);
   });
 
+  if (mode === "prune") {
+    // The swollen joint above the rootstock shoot marks the graft.
+    add(new THREE.SphereGeometry(1, 20, 12).scale(0.18, 0.12, 0.18)
+      .translate(-0.08, -1.06, 0.03), 0xab653c);
+    for (let i = 0; i < 8; i++) {
+      const a = i * 2.4;
+      const tip = polar(a, i % 2 === 0 ? 1.75 : 1.08, i % 2 === 0 ? 0.66 : 0.85);
+      stem(middle, tip, 0.069);
+      sprig(tip, a, 0.75);
+      sprig(tip.clone().lerp(middle, 0.38), a - 1.7, 0.62);
+      if (i % 3 === 0) {
+        const fruit = tip.clone().add(vec(0, -0.19, 0));
+        add(new THREE.SphereGeometry(0.23, 24, 18).translate(...fruit.toArray()), 0xff9814);
+      } else {
+        blossom(tip, a);
+      }
+    }
+  }
+
   // Flared glazed pot, raised lip, foot and hand-painted ivory stripes.
   function ring(top: number, bottom: number, height: number, y: number, color: number) {
     add(new THREE.CylinderGeometry(top, bottom, height, 64).translate(0, y, 0), color);
@@ -118,7 +141,48 @@ function treeGeometry() {
     add(new THREE.SphereGeometry(1, 10, 6).scale(0.058, 0.14, 0.018)
       .rotateZ(-0.5).rotateX(0.26).translate(0, -2.09, 0.774).rotateY(2 * PI * i / 18), 0xffefbe);
   }
-  return mergeGeometries(parts);
+  const frame = mergeGeometries(parts.splice(0));
+  if (mode === "prune") {
+    for (const [i, branch] of branches.entries()) {
+      const a = branch.angle * PI / 180;
+      const start = branch.base < fork.y
+        ? vec(0, -1.85, 0).lerp(fork, (branch.base + 1.85) / (fork.y + 1.85))
+        : fork.clone().lerp(middle, Math.min(1, (branch.base - fork.y) / (middle.y - fork.y)));
+      const tip = branchTip(i);
+      const elbow = polar(a - 0.13, (start.y + tip.y) / 2, 0.79);
+      const dry = branch.kind === "dead";
+      const bark = dry ? 0x865136 : branch.kind === "sucker" ? 0x669439 : 0xa15f35;
+      stem(start, elbow, 0.075, bark);
+      stem(elbow, tip, 0.053, bark);
+      if (dry) {
+        stem(elbow, polar(a + 0.28, tip.y - 0.25, 1.39), 0.036, bark);
+        stem(tip, polar(a, tip.y + 0.41, 1.53), 0.036, bark);
+        stem(tip, polar(a - 0.21, tip.y + 0.15, 1.74), 0.028, bark);
+      } else if (branch.kind === "broken") {
+        const end = polar(a, tip.y - 0.59, 1.65);
+        stem(tip, end, 0.048, bark);
+        stem(tip, polar(a, tip.y + 0.17, 1.53), 0.043, 0xffd190);
+        sprig(end, a + PI, 0.44);
+      } else {
+        sprig(elbow, a - 1.3, 0.55);
+        sprig(tip, a, branch.kind === "sucker" ? 0.41 : 0.53);
+        if (branch.kind === "fruit") {
+          const fruit = tip.clone().add(vec(0, -0.22, 0));
+          add(new THREE.SphereGeometry(0.25, 24, 18).translate(...fruit.toArray()), 0xff9411);
+        } else if (branch.kind === "bloom") {
+          for (const turn of [-0.12, 0, 0.12]) {
+            blossom(polar(a + turn, tip.y + 1.2 * turn, 1.54), a + turn);
+          }
+        }
+      }
+      limbs.push(mergeGeometries(parts.splice(0)));
+    }
+  }
+  return { frame, limbs };
+}
+
+function branchTip(i: number) {
+  return polar(branches[i].angle * PI / 180, branches[i].height, 1.42);
 }
 
 function orange() {
@@ -139,7 +203,7 @@ function orange() {
 
 // A painted sky and distant rolling groves in a single back plane. Coordinates
 // are in the tree's local units so the horizon stays put across aspect ratios.
-function landscape(width: number, height: number) {
+function landscape(width: number, height: number, lift: number) {
   const ground = new THREE.ShaderMaterial({
     vertexShader: `
       varying vec2 p;
@@ -151,7 +215,7 @@ function landscape(width: number, height: number) {
       varying vec2 p;
       void main() {
         float x = p.x;
-        float y = p.y;
+        float y = p.y - ${lift.toFixed(2)};
         vec3 sky = mix(vec3(1.,.971,.81), vec3(.59,.87,.95), smoothstep(-1.,4.7,y));
         vec2 q = vec2(abs(x)-2.1, y-1.9-.22*x);
         float cloud = min(length(q*vec2(1.25,5.0)),length((q+vec2(.23,-.12))*vec2(3.,3.2)));
@@ -173,9 +237,10 @@ function landscape(width: number, height: number) {
   return sky;
 }
 
-export function createOrchard(aspect: number) {
+export function createOrchard(aspect: number, mode: OrchardMode = "harvest") {
   const scene = new THREE.Scene();
-  const height = Math.max(9.05, 4.17 / aspect);
+  const pruning = mode === "prune";
+  const height = pruning ? Math.max(10.5, 4.38 / aspect) : Math.max(9.05, 4.17 / aspect);
   const width = height * aspect;
   const camera = new THREE.OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.1, 30);
   camera.position.z = 10;
@@ -187,39 +252,74 @@ export function createOrchard(aspect: number) {
   const tree = new THREE.Group();
   const tilt = new THREE.Group();
   tilt.rotation.x = 0.17;
+  if (pruning) tilt.position.y = 0.32;
   tilt.add(tree);
-  scene.add(landscape(width, height), new THREE.HemisphereLight(0xfffdee, 0xd8f6ee, 1.9), sun, rim, tilt);
-  tree.add(new THREE.Mesh(treeGeometry(), new THREE.MeshLambertMaterial({
-    vertexColors: true, side: THREE.DoubleSide,
-  })));
-  const peel = orange();
-  const skins = [0xff8700, 0x95c82c].map((color) => new THREE.MeshPhongMaterial({
-    color, vertexColors: true, specular: 0x573716, shininess: 28,
-  }));
-  const fruit = crop.map(({ angle, radius, height, ripe }) => {
-    const mesh = new THREE.Mesh(peel, skins[ripe ? 0 : 1]);
-    mesh.position.copy(polar(angle * PI / 180, height, radius));
-    tree.add(mesh);
-    return mesh;
-  });
+  scene.add(landscape(width, height, tilt.position.y), new THREE.HemisphereLight(0xfffdee, 0xd8f6ee, 1.9), sun, rim, tilt);
+  const wood = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  const { frame, limbs } = treeGeometry(mode);
+  tree.add(new THREE.Mesh(frame, wood));
+  const items: THREE.Mesh[] = [];
+  const anchors: THREE.Vector3[] = [];
+  if (pruning) {
+    limbs.forEach((geometry, i) => {
+      items.push(new THREE.Mesh(geometry, wood.clone()));
+      anchors.push(branchTip(i));
+    });
+  } else {
+    const peel = orange();
+    const skins = [0xff8700, 0x95c82c].map((color) => new THREE.MeshPhongMaterial({
+      color, vertexColors: true, specular: 0x573716, shininess: 28,
+    }));
+    crop.forEach(({ angle, radius, height, ripe }) => {
+      const mesh = new THREE.Mesh(peel, skins[ripe ? 0 : 1]);
+      mesh.position.copy(polar(angle * PI / 180, height, radius));
+      items.push(mesh);
+      anchors.push(mesh.position);
+    });
+  }
+  tree.add(...items);
 
-  function pose(angle: number, basket: number[], progress = 1) {
+  // A high-contrast sight stays circular as its branch turns.
+  const sight = new THREE.Group();
+  if (pruning) {
+    for (const [inner, outer, color] of [[0.271, 0.33, 0x075744], [0.284, 0.317, 0xfffce0]]) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 56),
+        new THREE.MeshBasicMaterial({ color, depthTest: false }));
+      ring.renderOrder = sight.children.length + 1;
+      sight.add(ring);
+    }
+    scene.add(sight);
+  }
+
+  function pose(angle: number, finished: number[], progress = 1, active = -1) {
     tree.rotation.y = angle;
-    fruit.forEach((mesh, index) => {
-      const picked = basket.includes(index);
-      const travel = !picked ? 0 : index === basket[basket.length - 1] ? progress : 1;
+    items.forEach((mesh, index) => {
+      const removed = finished.includes(index) && (!pruning || branches[index].answer === "prune");
+      const travel = !removed ? 0 : index === finished[finished.length - 1] ? progress : 1;
       mesh.visible = travel < 1;
-      mesh.scale.setScalar((crop[index].ripe ? 1 : 0.89) * (1 - travel * travel));
-      mesh.position.y = crop[index].height + travel * 0.52;
+      if (pruning) {
+        const mat = mesh.material as THREE.MeshLambertMaterial;
+        mat.emissive.setHex(active === index ? 0x483318 : 0);
+        mesh.position.y = -travel * travel * 1.2;
+        mesh.rotation.z = travel * 0.35;
+        mesh.scale.setScalar(1 - travel ** 3);
+      } else {
+        mesh.scale.setScalar((crop[index].ripe ? 1 : 0.89) * (1 - travel * travel));
+        mesh.position.y = crop[index].height + travel * 0.52;
+      }
     });
     tilt.updateMatrixWorld();
+    if (pruning) {
+      sight.visible = active >= 0 && !finished.includes(active);
+      if (sight.visible) sight.position.copy(tree.localToWorld(anchors[active].clone()));
+    }
   }
   function targets(w: number, h: number) {
-    return fruit.map((mesh) => {
-      const center = mesh.getWorldPosition(new THREE.Vector3());
+    return anchors.map((point) => {
+      const center = tree.localToWorld(point.clone());
       // The camera tilt changes screen Y but must not move a high fruit
       // onto the picking side on both halves of a turn.
-      const depth = mesh.position.z * cos(tree.rotation.y) - mesh.position.x * sin(tree.rotation.y);
+      const depth = point.z * cos(tree.rotation.y) - point.x * sin(tree.rotation.y);
       return { x: w * (0.5 + center.x / width), y: h * (0.5 - center.y / height), z: depth };
     });
   }
@@ -233,5 +333,5 @@ export function createOrchard(aspect: number) {
     });
     resources.forEach((resource) => resource.dispose());
   }
-  return { scene, camera, pose, targets, width, dispose };
+  return { scene, camera, pose, targets, width, items, dispose };
 }
