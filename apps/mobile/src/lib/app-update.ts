@@ -8,6 +8,7 @@ const releaseSchema = z.object({
   assets: z.array(z.object({
     name: z.string(),
     state: z.string(),
+    digest: z.string().nullish(),
     size: z.number().int().nonnegative(),
     browser_download_url: z.string(),
   })),
@@ -29,8 +30,9 @@ export function androidUpdate(installedVersion: string | null, data: unknown) {
   const url = `https://github.com/ozimid/citrus-care/releases/download/v${latest.version}/citrus-care.apk`;
   const apk = release.assets.find((asset) =>
     asset.name === "citrus-care.apk" && asset.state === "uploaded" &&
-    asset.size > 0 && asset.browser_download_url === url
+    asset.size > 0 && asset.size <= 512 * 1024 * 1024 && asset.browser_download_url === url
   );
   if (!apk) throw new Error("Missing Android release APK");
-  return { version: latest.version, url, sizeMB: Math.round(apk.size / 1_000_000) };
+  if (!apk.digest || !/^sha256:[0-9a-f]{64}$/.test(apk.digest)) throw new Error("Missing APK checksum");
+  return { version: latest.version, bytes: apk.size, sha256: apk.digest.slice(7), sizeMB: Math.round(apk.size / 1_000_000) };
 }

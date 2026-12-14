@@ -65,10 +65,15 @@ npx eas-cli build --local --profile preview --platform android --output ./build-
 
 ### Updating existing installs
 
-For v0.2.1 and earlier, open the new signed `citrus-care.apk` once and select **Update** in Android.
-Do not uninstall: uninstalling removes local data. From v0.2.2, **Profile > Check for updates**
-looks up the public GitHub release only on request. **Update** opens the versioned APK download in
-the browser. Android still asks for confirmation when the downloaded file is opened.
+For v0.2.5 and earlier, open the new signed `citrus-care.apk` once and select **Update** in Android.
+Do not uninstall: uninstalling removes local data. On v0.2.2 through v0.2.5 the download is available
+via **Profile > Check for updates**. Older versions need the website download.
+
+From v0.2.6, **Profile > Check for updates** queries the public GitHub release only on request.
+**Update** starts a private transfer of the versioned APK. Android may ask the user to allow
+Citrus Care as an install source or to confirm installation. The local Android module checks the
+release digest, signing certificate, package and version before using PackageInstaller. This
+self-updater is for the directly distributed APK, not a Play Store build.
 
 For each release, increase the stable `X.Y.Z` version and Android `versionCode`, keep
 `com.citruscare.app` and the existing EAS signing key, and attach `citrus-care.apk` to the

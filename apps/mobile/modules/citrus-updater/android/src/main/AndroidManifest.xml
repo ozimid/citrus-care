@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+  <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+  <application>
+    <activity android:name=".UpdateActivity" android:exported="false"
+      android:theme="@android:style/Theme.Material.Light.Dialog.Alert"
+      android:excludeFromRecents="true" android:launchMode="singleTop"
+      android:configChanges="orientation|screenSize|keyboardHidden|uiMode" />
+    <receiver android:name=".UpdateResult" android:exported="false" />
+  </application>
+</manifest>

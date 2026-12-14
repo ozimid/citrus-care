@@ -1,12 +1,16 @@
 import * as Application from "expo-application";
+import { requireOptionalNativeModule } from "expo";
 import { RefreshCw } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text } from "react-native";
 import { androidUpdate } from "../lib/app-update";
 import { RADIUS } from "../lib/theme";
 import { useTheme } from "../lib/theme-io";
 
 const latestRelease = "https://api.github.com/repos/ozimid/citrus-care/releases/latest";
+const installer = requireOptionalNativeModule<{
+  install(version: string, bytes: number, sha256: string): Promise<void>;
+}>("CitrusUpdater");
 
 export function AppUpdateButton() {
   const { t } = useTheme();
@@ -20,7 +24,7 @@ export function AppUpdateButton() {
 
   // Expo Go and separately packaged preview builds cannot be updated
   // in place by the public APK.
-  if (Platform.OS !== "android" || Application.applicationId !== "com.citruscare.app") return null;
+  if (Platform.OS !== "android" || Application.applicationId !== "com.citruscare.app" || !installer) return null;
 
   async function check() {
     if (pending.current) return;
@@ -45,13 +49,13 @@ export function AppUpdateButton() {
       }
       Alert.alert(
         `Update to Citrus Care ${update.version}?`,
-        `Installed: ${installed}. Download ${update.sizeMB} MB from GitHub. Open the APK and choose Update to keep your plants and photos. Do not uninstall.`,
+        `Installed: ${installed}. Citrus Care will fetch and install the ${update.sizeMB} MB update. Your plants and photos stay on this phone. The app may close during installation.`,
         [
           { text: "Not now", style: "cancel" },
           {
             text: "Update",
-            onPress: () => Linking.openURL(update.url).catch(() => {
-              Alert.alert("Couldn't open the browser", `Download the update at ${update.url}`);
+            onPress: () => installer!.install(update.version, update.bytes, update.sha256).catch(() => {
+              Alert.alert("Couldn't start the update", "Try again from Profile.");
             }),
           },
         ],
