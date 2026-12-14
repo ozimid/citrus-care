@@ -2,7 +2,7 @@
   "expo": {
     "name": "Citrus Care",
     "slug": "citrus-care",
-    "version": "0.2.4",
+    "version": "0.2.5",
     "scheme": "citruscare",
     "platforms": [
       "ios",
@@ -27,7 +27,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#059669"
       },
-      "versionCode": 13
+      "versionCode": 14
     },
     "plugins": [
       "expo-web-browser",

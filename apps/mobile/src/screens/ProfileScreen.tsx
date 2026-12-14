@@ -107,9 +107,10 @@ export function ProfileScreen() {
 
       {Platform.OS === "android" && (
         <>
-          <Text style={[styles.sectionLabel, { color: t.sub }]}>Games</Text>
+          <Text accessibilityRole="header" style={[styles.sectionLabel, { color: t.sub }]}>Training</Text>
           <OrchardButton mode="harvest" />
           <OrchardButton mode="prune" />
+          <OrchardButton mode="water" />
         </>
       )}
 

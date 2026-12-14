@@ -3,6 +3,8 @@ import { IconLabel } from "../components/IconLabel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLocalEngine } from "./LocalEngineProvider";
+import { OrchardButton } from "./OrchardButton";
+import { pruningPackFor } from "../lib/pruning-rules";
 import { generateAndStoreCareProfile } from "../lib/care-profile-io";
 import { cancelWateringReminders, scheduleWateringReminder, syncWateringReminder } from "../lib/reminders";
 import { notificationScheduler } from "../lib/reminders-io";
@@ -271,6 +273,7 @@ export function WateringCard({ plant, createdAt, t, onProfileGenerated }: Props)
           </View>
         </>
       )}
+      {pruningPackFor(plant).key === "citrus" && <OrchardButton mode="water" inline />}
     </View>
   );
 }

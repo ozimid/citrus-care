@@ -6,9 +6,11 @@ import {
   type GestureResponderEvent,
 } from "react-native";
 import { WebGLRenderer } from "three";
+import { WateringControls } from "../components/WateringControls";
 import { crop, goal, pick, targetAt } from "../lib/harvest";
 import { createOrchard, type OrchardMode } from "../lib/orchard";
 import { branches, decide, focusAngle, newRound, nextBranch, type Decision } from "../lib/pruning-game";
+import { newWaterRound, waterStep, type WaterAction, type WaterRound } from "../lib/watering-game";
 
 const ink = "#123f34";
 const teal = "#00664c";
@@ -17,7 +19,7 @@ const teal = "#00664c";
 // event interface it normally uses to listen for browser context loss.
 function mountOrchard(
   gl: ExpoWebGLRenderingContext, w: number, h: number, mode: OrchardMode,
-  completed: number[], rotation: number, selected: number,
+  completed: number[], rotation: number, selected: number, waterRound: WaterRound,
 ) {
   const width = PixelRatio.getPixelSizeForLayoutSize(w);
   const height = PixelRatio.getPixelSizeForLayoutSize(h);
@@ -29,22 +31,25 @@ function mountOrchard(
   let angle = 0;
   let finished = completed;
   let active = selected;
+  let water = waterRound;
 
   // Draw on demand only. An idle tree costs no animation frames or timers.
   function draw(rotation: number, progress = 1) {
     angle = rotation;
     orchard.pose(angle, finished, progress, active);
+    orchard.pot?.pose(water, progress);
     renderer.render(orchard.scene, orchard.camera);
     gl.endFrameEXP();
   }
-  function animate(turn: number, duration: number, picking = false) {
+  function animate(turn: number, duration: number, changing = false, onEnd?: () => void) {
     cancelAnimationFrame(frame);
     const from = angle;
     const start = performance.now();
     function step() {
       const t = duration ? Math.min(1, (performance.now() - start) / duration) : 1;
-      draw(from + turn * (1 - (1 - t) ** 3), picking ? t : 1);
+      draw(from + turn * (1 - (1 - t) ** 3), changing ? t : 1);
       if (t < 1) frame = requestAnimationFrame(step);
+      else onEnd?.();
     }
     step();
   }
@@ -52,6 +57,20 @@ function mountOrchard(
   return {
     animate,
     angle: () => angle,
+    waterVisit(next: WaterRound, duration: number, onEnd: () => void) {
+      water = next;
+      const turn = next.visit === 0 && next.phase === "surface" ? -angle : 0;
+      animate(turn, duration, true, onEnd);
+    },
+    waterTarget(x: number, y: number) {
+      const scale = w / orchard.width;
+      const cx = (x - w / 2) / scale;
+      const cy = (h / 2 - y) / scale;
+      if (water.phase === "surface" && Math.abs(cx + 0.33) < 1.25 && Math.abs(cy + 1.5) < 1) return "check";
+      if (water.phase === "checked" && Math.abs(cx - 1.41) < 0.8 && Math.abs(cy + 0.55) < 0.66) return "pour";
+      if (water.phase === "saucer" && Math.abs(cx + 0.33) < 1.25 && Math.abs(cy + 2.2) < 0.6) return "empty";
+      return null;
+    },
     finish(next: number[], reduced: boolean) {
       finished = next;
       animate(0, reduced ? 0 : 320, true);
@@ -83,11 +102,15 @@ function mountOrchard(
 
 export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: () => void }) {
   const pruning = mode === "prune";
+  const watering = mode === "water";
+  const name = watering ? "watering" : pruning ? "pruning" : "harvest";
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const game = useRef<ReturnType<typeof mountOrchard> | null>(null);
   const drag = useRef({ x: 0, y: 0, moved: false });
   const reduced = useRef(false);
   const [round, setRound] = useState(newRound);
+  const [water, setWater] = useState(newWaterRound);
+  const [pouring, setPouring] = useState(false);
   const [active, setActive] = useState(pruning ? 0 : -1);
   const count = round.finished.length;
   const reviewed = round.finished.includes(active);
@@ -100,7 +123,10 @@ export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: (
     void AccessibilityInfo.isReduceMotionEnabled().then(reduce);
     const motion = AccessibilityInfo.addEventListener("reduceMotionChanged", reduce);
     const app = AppState.addEventListener("change", (state) => {
-      if (state === "active") game.current?.animate(0, 0);
+      if (state === "active") {
+        game.current?.animate(0, 0);
+        setPouring(false);
+      }
     });
     return () => {
       motion.remove();
@@ -115,7 +141,8 @@ export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: (
     game.current?.dispose();
     game.current = null;
     try {
-      game.current = mountOrchard(gl, width, height, mode, round.finished, angle, active);
+      game.current = mountOrchard(gl, width, height, mode, round.finished, angle, active, water);
+      setPouring(false);
       setNotice("");
       setStatus("ready");
     } catch (error) {
@@ -147,12 +174,21 @@ export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: (
     setRound(next);
     if (next.finished !== round.finished) game.current.finish(next.finished, reduced.current);
   }
+  function practice(action: WaterAction) {
+    if (!game.current || pouring) return;
+    const next = waterStep(water, action);
+    if (next === water) return;
+    const pouringNow = next.pours > water.pours && !reduced.current;
+    setWater(next);
+    setPouring(pouringNow);
+    game.current.waterVisit(next, pouringNow ? 950 : 0, () => setPouring(false));
+  }
   function move({ nativeEvent: { locationX, locationY } }: GestureResponderEvent) {
     const p = drag.current;
     const dx = locationX - p.x;
     if (!p.moved && Math.hypot(dx, locationY - p.y) < 8) return;
     p.moved = true;
-    if (pruning) return;
+    if (pruning || pouring) return;
     p.x = locationX;
     game.current?.animate(dx * Math.PI / width, 0);
   }
@@ -165,6 +201,12 @@ export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: (
     game.current?.animate(direction * Math.PI / 2, reduced.current ? 0 : 370);
   }
   function replay() {
+    if (watering) {
+      const initial = newWaterRound();
+      game.current?.waterVisit(initial, 0, () => setPouring(false));
+      setWater(initial);
+      return;
+    }
     const index = pruning ? (active + 1) % branches.length : -1;
     game.current?.reset(index);
     setActive(index);
@@ -194,16 +236,21 @@ export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: (
             if (pruning && Math.abs(dx) > 24) turn(dx > 0 ? -1 : 1);
             return;
           }
+          if (watering) {
+            const action = game.current.waterTarget(e.locationX, e.locationY);
+            if (action) practice(action);
+            return;
+          }
           const index = game.current.hit(e.locationX, e.locationY);
           if (index >= 0) pruning ? select(index) : collect(index);
         }}
       />
       <View style={[styles.header, { top: height < 730 ? 36 : 58 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={pruning ? "Close pruning" : "Close harvest"} onPress={onClose} style={styles.icon}>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Close ${name}`} onPress={onClose} style={styles.icon}>
           <X size={24} color={ink} />
         </Pressable>
-        <Text maxFontSizeMultiplier={1.15} style={styles.title}>{pruning ? "Citrus pruning" : "Citrus harvest"}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={pruning ? "Restart pruning" : "Restart harvest"} onPress={replay} style={styles.icon}>
+        <Text maxFontSizeMultiplier={1.15} adjustsFontSizeToFit numberOfLines={1} style={styles.title}>Citrus {name}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={`Restart ${name}`} onPress={replay} style={styles.icon}>
           <RotateCcw size={22} color={ink} />
         </Pressable>
       </View>
@@ -221,7 +268,10 @@ export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: (
           replay={replay}
         />
       )}
-      {status === "ready" && !pruning && (
+      {status === "ready" && watering && (
+        <WateringControls round={water} compact={height < 730} pouring={pouring} act={practice} replay={replay} />
+      )}
+      {status === "ready" && mode === "harvest" && (
         <>
           <View pointerEvents="none" style={[styles.score, { top: height < 730 ? 84 : 114 }]}>
             {Array.from({ length: goal }, (_, i) => (
