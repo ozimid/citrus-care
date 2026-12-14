@@ -111,6 +111,7 @@ export function ProfileScreen() {
           <OrchardButton mode="harvest" />
           <OrchardButton mode="prune" />
           <OrchardButton mode="water" />
+          <OrchardButton mode="feed" />
         </>
       )}
 

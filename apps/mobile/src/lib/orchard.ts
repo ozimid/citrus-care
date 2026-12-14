@@ -3,8 +3,9 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { crop } from "./harvest";
 import { branches } from "./pruning-game";
 import { createWateringPot } from "./watering-pot";
+import { createFeedingPot } from "./feeding-pot";
 
-export type OrchardMode = "harvest" | "prune" | "water";
+export type OrchardMode = "harvest" | "prune" | "water" | "feed";
 
 const { cos, sin, PI } = Math;
 const vec = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -128,7 +129,7 @@ function treeGeometry(mode: OrchardMode) {
     }
   }
 
-  if (mode === "water") return { frame: mergeGeometries(parts), limbs };
+  if (mode === "water" || mode === "feed") return { frame: mergeGeometries(parts), limbs };
 
   // Flared glazed pot, raised lip, foot and hand-painted ivory stripes.
   function ring(top: number, bottom: number, height: number, y: number, color: number) {
@@ -244,7 +245,8 @@ export function createOrchard(aspect: number, mode: OrchardMode = "harvest") {
   const scene = new THREE.Scene();
   const pruning = mode === "prune";
   const watering = mode === "water";
-  const height = watering ? Math.max(11.6, 5.45 / aspect)
+  const feeding = mode === "feed";
+  const height = feeding ? Math.max(12, 5.5 / aspect) : watering ? Math.max(11.6, 5.45 / aspect)
     : pruning ? Math.max(10.5, 4.38 / aspect) : Math.max(9.05, 4.17 / aspect);
   const width = height * aspect;
   const camera = new THREE.OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.1, 30);
@@ -258,17 +260,25 @@ export function createOrchard(aspect: number, mode: OrchardMode = "harvest") {
   const tilt = new THREE.Group();
   tilt.rotation.x = 0.17;
   if (pruning) tilt.position.y = 0.32;
-  if (watering) {
+  if (watering || feeding) {
     tilt.rotation.x = 0.235;
     tilt.position.y = 0.63;
     tilt.position.x = -0.33;
     tree.position.y = 0.24;
     tree.scale.y = 0.94;
   }
+  if (feeding) {
+    tilt.rotation.x = 0.31;
+    tilt.position.x = -0.37;
+    tilt.position.y = 0.72;
+    tree.position.y = 0.13;
+    tree.scale.set(0.94, 0.89, 0.94);
+  }
   tilt.add(tree);
   const backdrop = landscape(width, height, tilt.position.y - (watering ? 0.31 : 0));
   scene.add(backdrop, new THREE.HemisphereLight(0xfffdee, 0xd8f6ee, 1.9), sun, rim, tilt);
   const pot = watering ? createWateringPot(tilt) : null;
+  const feeder = feeding ? createFeedingPot(tilt) : null;
   const wood = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   const { frame, limbs } = treeGeometry(mode);
   tree.add(new THREE.Mesh(frame, wood));
@@ -347,5 +357,5 @@ export function createOrchard(aspect: number, mode: OrchardMode = "harvest") {
     });
     resources.forEach((resource) => resource.dispose());
   }
-  return { scene, camera, pose, targets, width, items, pot, dispose };
+  return { scene, camera, pose, targets, width, items, pot, feeder, dispose };
 }

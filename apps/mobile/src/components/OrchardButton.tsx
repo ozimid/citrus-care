@@ -1,4 +1,4 @@
-import { Citrus, Droplets, Play, Scissors } from "lucide-react-native";
+import { Citrus, Droplets, Play, Scissors, Sprout } from "lucide-react-native";
 import { lazy, Suspense, useState } from "react";
 import { ActivityIndicator, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import type { OrchardMode } from "../lib/orchard";
@@ -16,6 +16,7 @@ export function OrchardButton({ mode, inline = false }: { mode: OrchardMode; inl
     harvest: { label: "Citrus harvest", icon: <Citrus color="#b8550e" fill="#ffcf53" size={22} />, tint: "#fff1ce" },
     prune: { label: "Citrus pruning", icon: <Scissors size={21} color={t.green} />, tint: t.tint },
     water: { label: "Citrus watering", icon: <Droplets size={22} color="#076ca5" />, tint: "#d9f2ff" },
+    feed: { label: "Citrus fertilizing", icon: <Sprout size={22} color="#47671d" />, tint: "#e5f3bb" },
   }[mode];
   const close = () => setOpen(false);
   return (

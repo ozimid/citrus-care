@@ -6,7 +6,9 @@ import {
   type GestureResponderEvent,
 } from "react-native";
 import { WebGLRenderer } from "three";
+import { FeedingControls } from "../components/FeedingControls";
 import { WateringControls } from "../components/WateringControls";
+import { feedStep, newFeedRound, type FeedAction, type FeedRound } from "../lib/feeding-game";
 import { crop, goal, pick, targetAt } from "../lib/harvest";
 import { createOrchard, type OrchardMode } from "../lib/orchard";
 import { branches, decide, focusAngle, newRound, nextBranch, type Decision } from "../lib/pruning-game";
@@ -19,7 +21,7 @@ const teal = "#00664c";
 // event interface it normally uses to listen for browser context loss.
 function mountOrchard(
   gl: ExpoWebGLRenderingContext, w: number, h: number, mode: OrchardMode,
-  completed: number[], rotation: number, selected: number, waterRound: WaterRound,
+  completed: number[], rotation: number, selected: number, waterRound: WaterRound, feedRound: FeedRound,
 ) {
   const width = PixelRatio.getPixelSizeForLayoutSize(w);
   const height = PixelRatio.getPixelSizeForLayoutSize(h);
@@ -32,12 +34,14 @@ function mountOrchard(
   let finished = completed;
   let active = selected;
   let water = waterRound;
+  let feed = feedRound;
 
   // Draw on demand only. An idle tree costs no animation frames or timers.
   function draw(rotation: number, progress = 1) {
     angle = rotation;
     orchard.pose(angle, finished, progress, active);
     orchard.pot?.pose(water, progress);
+    orchard.feeder?.pose(feed, progress);
     renderer.render(orchard.scene, orchard.camera);
     gl.endFrameEXP();
   }
@@ -57,15 +61,22 @@ function mountOrchard(
   return {
     animate,
     angle: () => angle,
-    waterVisit(next: WaterRound, duration: number, onEnd: () => void) {
-      water = next;
-      const turn = next.visit === 0 && next.phase === "surface" ? -angle : 0;
+    visit(next: WaterRound | FeedRound, duration: number, onEnd: () => void) {
+      if ("scoops" in next) feed = next;
+      else water = next;
+      const turn = next.visit === 0 && (next.phase === "surface" || next.phase === "timing") ? -angle : 0;
       animate(turn, duration, true, onEnd);
     },
-    waterTarget(x: number, y: number) {
+    careTarget(x: number, y: number) {
       const scale = w / orchard.width;
       const cx = (x - w / 2) / scale;
       const cy = (h / 2 - y) / scale;
+      if (mode === "feed") {
+        if (feed.phase !== "measure") return null;
+        if (Math.abs(cx - 1.28) < 0.86 && Math.abs(cy + 0.4) < 0.5) return "more";
+        if (Math.abs(cx + 0.37) < 1.18 && Math.abs(cy + 1.36) < 0.85) return "apply";
+        return null;
+      }
       if (water.phase === "surface" && Math.abs(cx + 0.33) < 1.25 && Math.abs(cy + 1.5) < 1) return "check";
       if (water.phase === "checked" && Math.abs(cx - 1.41) < 0.8 && Math.abs(cy + 0.55) < 0.66) return "pour";
       if (water.phase === "saucer" && Math.abs(cx + 0.33) < 1.25 && Math.abs(cy + 2.2) < 0.6) return "empty";
@@ -103,13 +114,15 @@ function mountOrchard(
 export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: () => void }) {
   const pruning = mode === "prune";
   const watering = mode === "water";
-  const name = watering ? "watering" : pruning ? "pruning" : "harvest";
+  const feeding = mode === "feed";
+  const name = feeding ? "fertilizing" : watering ? "watering" : pruning ? "pruning" : "harvest";
   const [{ width, height }, setSize] = useState({ width: 0, height: 0 });
   const game = useRef<ReturnType<typeof mountOrchard> | null>(null);
   const drag = useRef({ x: 0, y: 0, moved: false });
   const reduced = useRef(false);
   const [round, setRound] = useState(newRound);
   const [water, setWater] = useState(newWaterRound);
+  const [feed, setFeed] = useState(newFeedRound);
   const [pouring, setPouring] = useState(false);
   const [active, setActive] = useState(pruning ? 0 : -1);
   const count = round.finished.length;
@@ -141,7 +154,7 @@ export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: (
     game.current?.dispose();
     game.current = null;
     try {
-      game.current = mountOrchard(gl, width, height, mode, round.finished, angle, active, water);
+      game.current = mountOrchard(gl, width, height, mode, round.finished, angle, active, water, feed);
       setPouring(false);
       setNotice("");
       setStatus("ready");
@@ -181,7 +194,16 @@ export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: (
     const pouringNow = next.pours > water.pours && !reduced.current;
     setWater(next);
     setPouring(pouringNow);
-    game.current.waterVisit(next, pouringNow ? 950 : 0, () => setPouring(false));
+    game.current.visit(next, pouringNow ? 950 : 0, () => setPouring(false));
+  }
+  function fertilize(action: FeedAction) {
+    if (!game.current || pouring) return;
+    const next = feedStep(feed, action);
+    if (next === feed) return;
+    const spreading = next.phase === "solved" && next.scoops > 0 && !reduced.current;
+    setFeed(next);
+    setPouring(spreading);
+    game.current.visit(next, spreading ? 1500 : 0, () => setPouring(false));
   }
   function move({ nativeEvent: { locationX, locationY } }: GestureResponderEvent) {
     const p = drag.current;
@@ -201,9 +223,15 @@ export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: (
     game.current?.animate(direction * Math.PI / 2, reduced.current ? 0 : 370);
   }
   function replay() {
+    if (feeding) {
+      const initial = newFeedRound();
+      game.current?.visit(initial, 0, () => setPouring(false));
+      setFeed(initial);
+      return;
+    }
     if (watering) {
       const initial = newWaterRound();
-      game.current?.waterVisit(initial, 0, () => setPouring(false));
+      game.current?.visit(initial, 0, () => setPouring(false));
       setWater(initial);
       return;
     }
@@ -236,9 +264,10 @@ export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: (
             if (pruning && Math.abs(dx) > 24) turn(dx > 0 ? -1 : 1);
             return;
           }
-          if (watering) {
-            const action = game.current.waterTarget(e.locationX, e.locationY);
-            if (action) practice(action);
+          if (watering || feeding) {
+            const action = game.current.careTarget(e.locationX, e.locationY);
+            if (action === "more" || action === "apply") fertilize(action);
+            else if (action) practice(action);
             return;
           }
           const index = game.current.hit(e.locationX, e.locationY);
@@ -270,6 +299,9 @@ export function OrchardScreen({ mode, onClose }: { mode: OrchardMode; onClose: (
       )}
       {status === "ready" && watering && (
         <WateringControls round={water} compact={height < 730} pouring={pouring} act={practice} replay={replay} />
+      )}
+      {status === "ready" && feeding && (
+        <FeedingControls round={feed} compact={height < 730} spreading={pouring} act={fertilize} replay={replay} />
       )}
       {status === "ready" && mode === "harvest" && (
         <>
