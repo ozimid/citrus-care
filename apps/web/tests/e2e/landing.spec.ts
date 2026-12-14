@@ -111,6 +111,10 @@ test("privacy page states nothing is collected", async ({ page }) => {
   await page.goto("/privacy");
   await expect(page.getByRole("heading", { level: 1, name: /^privacy$/i })).toBeVisible();
   await expect(page.getByRole("heading", { name: /what we collect/i })).toBeVisible();
+  const network = page.locator("section").filter({ hasText: "Network use" });
+  await expect(network).toContainText("Check for updates");
+  await expect(network).toContainText("GitHub");
+  await expect(network).toContainText("Open-Meteo");
 });
 
 // D-16: the authenticated web surface is gone — /plants is not a page anymore.

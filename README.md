@@ -4,14 +4,28 @@
 
 **Photo-driven plant care that runs entirely on your phone.** Snap a leaf, a whole plant, or a pruning cut in the Android app; an AI model running **on the device** returns a structured diagnosis (health score, symptoms, likely causes, ranked care steps); every plant gets a timeline, and re-assessment shows better / same / worse. Weather-aware watering guidance included.
 
-**Website + APK:** [citruscare.net](https://citruscare.net)
+**Android:** [Download the latest signed APK](https://github.com/ozimid/citrus-care/releases/latest/download/citrus-care.apk) · [Release notes](https://github.com/ozimid/citrus-care/releases/latest) · [Website](https://citruscare.net)
+
+## What's new in [v0.2.6](https://github.com/ozimid/citrus-care/releases/tag/v0.2.6)
+
+**Profile > Training > Citrus fertilizing** adds six offline visits to a 3D citrus tree. Decide when to feed or wait, read the practice label, and measure a dose for the pot. Mistakes give you another try. The examples are not instructions for a real product. Training needs no AI download and never changes plant records or reminders.
+
+<p>
+  <img src="docs/android/profile.png" width="29%" alt="Profile showing the four offline training activities and Check for updates">
+  <img src="docs/android/measure.png" width="29%" alt="Measuring two scoops for a 10 L pot using a practice label">
+  <img src="docs/android/spreading.png" width="29%" alt="The scoop spreading granules on the soil">
+</p>
+
+**Already installed? Do not uninstall.** On v0.2.2 through v0.2.5, use **Profile > Check for updates** and open the downloaded APK one last time. On v0.2.1 or earlier, use the download link above. Choose **Update** in Android to keep your data.
+
+Starting with v0.2.6, tap **Profile > Check for updates > Update** when a newer version is available. Citrus Care verifies and installs it without a browser. Android may ask you to allow installs from Citrus Care or confirm the update. [Details and troubleshooting](apps/mobile/README.md#updating-existing-installs).
 
 ## The privacy claim — verify it yourself
 
 This app has **no accounts, no server, no analytics, and no cloud AI**. Your photos, plants, and history never leave the phone. That's not a policy — it's the architecture, and this repo is public so you can check:
 
 - The only AI is an on-device model via [`react-native-executorch`](https://github.com/software-mansion/react-native-executorch) (see `apps/mobile/src/components/LocalEngineSession.tsx`). There is no API key in this codebase because there is nothing to call.
-- The only network requests the app makes: the one-time model download (~1.3 GB, from the library's public model registry) and — if you give a plant a ZIP code — an anonymous [Open-Meteo](https://open-meteo.com/) weather lookup (`apps/mobile/src/lib/weather-io.ts`).
+- Network use: the AI model you choose, optional ZIP-based weather from [Open-Meteo](https://open-meteo.com/), and GitHub release checks and downloads you initiate. Version comparison happens locally. See the [privacy notice](https://citruscare.net/privacy).
 - All data lives in on-device storage (`apps/mobile/src/lib/*-store*.ts`); backup is a manual JSON export you keep yourself (`apps/mobile/src/lib/backup.ts`).
 - An architecture test (`apps/mobile/src/lib/arch-guard.test.ts`) fails CI if anyone adds a backend, auth, or cloud-AI dependency.
 
@@ -51,7 +65,7 @@ Android builds are made with [EAS](https://docs.expo.dev/build/introduction/): `
 
 The Android guide uses the three steps in `apps/web/app/_content/landing.ts` alongside the interactive Meyer lemon example. Keep the labels in sync with the Android controls. No tutorial recording is required.
 
-The download button points to GitHub's latest release. Publish the signed Android build as `citrus-care.apk` on a stable version tag. Users with older builds should install it as an update without uninstalling; future checks are in Profile.
+The download button tracks GitHub's latest stable release. See the [release checklist](SHIP.md) for signing, publishing and verifying an update.
 
 ## Device requirements
 

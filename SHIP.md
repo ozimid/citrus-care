@@ -1,65 +1,57 @@
-# Ship checklist — Citrus Care PWA
+# Citrus Care release checklist
 
-## Pre-flight
+The product is the [Android app](apps/mobile/README.md). The [website](https://citruscare.net)
+is a separate static guide and APK link. There is no backend migration, account setup
+or website deployment required for an APK-only release.
 
-- [ ] `npm test` passes (Vitest, 37 tests at last run)
-- [ ] `npx tsc --noEmit` clean
-- [ ] `npm run lint` clean
-- [ ] `npm run build` succeeds locally
-- [ ] `npx playwright test` — landing + redirect smoke (requires `npx playwright install chromium` once)
-- [ ] `.env.local` has all four env vars (Supabase URL, anon key, service role, Gemini key)
+## Before building
 
-## Supabase
+- [ ] Update `version` and Android `versionCode` in `apps/mobile/app.json`. Match the
+  version in the mobile package manifest and lockfile. Use a stable `X.Y.Z` version
+  and a higher code than every previous public build.
+- [ ] In `apps/mobile`, run `npm ci`, `npm test` and `npm run typecheck`. Root CI
+  checks the web workspace, not the standalone mobile installation.
+- [ ] At the repo root, run `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`,
+  `npm run build` and `npm run e2e` (install Playwright Chromium once).
+- [ ] Check release notes, permissions, network disclosures and the diff. Keep local
+  attachments, keystores, exports, credentials and APK binaries out of Git.
 
-1. Create a Supabase project (free tier).
-2. SQL editor → run `supabase/migrations/0001_init.sql`.
-3. SQL editor → run `supabase/migrations/0002_storage_photos.sql`.
-4. SQL editor → run `supabase/migrations/0003_rate_limits.sql`.
-5. Verify in dashboard: tables `profiles`, `trees`, `assessments`, `rate_limits` exist with RLS on; bucket `photos` is private.
-6. **Google OAuth:** Authentication → Providers → Google → Enable. Use Google Cloud OAuth client; redirect URI = `https://<project-ref>.supabase.co/auth/v1/callback`.
-7. **Auth URLs:** Site URL + Redirect URLs include `http://localhost:3002` (dev) and production domain (prod).
-8. Copy URL + anon key + service role key into `.env.local`.
+## Verify the Android APK
 
-## Deploy to Vercel
+- [ ] Build the [preview APK](apps/mobile/README.md#building-an-apk-locally) using
+  the existing EAS credentials. Keep its exact bytes as `citrus-care.apk`.
+- [ ] Check `aapt dump badging citrus-care.apk` for `com.citruscare.app`, version and
+  code. Run `apksigner verify --print-certs citrus-care.apk` and compare the signer
+  with the previous public APK. Record the size and `shasum -a 256 citrus-care.apk`.
+- [ ] On a disposable device, install the previous public version, create a plant,
+  then update without uninstalling. Verify the installed version, original install
+  time, plant and photos. Check Profile, training, offline behavior and replay.
+- [ ] For updater changes test permission refusal, retry, confirmation if required,
+  verification failure and a successful upgrade with a matching signed fixture.
+  Never publish a test fixture. Do not ship this installer in a store build.
+- [ ] Get approval for the tested artifact. Do not rebuild it after review.
 
-1. `git push` to a GitHub repo (currently local-only).
-2. In Vercel → New Project → import the repo.
-3. Framework: Next.js (auto-detected).
-4. Add Environment Variables:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY`
-   - `GEMINI_API_KEY` (from https://aistudio.google.com/apikey)
-   - (Turnstile keys are NOT needed — removed with email signup when auth went Google-only; see PRD F12)
-5. Deploy.
-6. Add the deployed origin to Supabase **Auth → URL Configuration → Site URL** (and Redirect URLs).
+## Publish on GitHub
 
-## Go / No-Go
+- [ ] Fast-forward `main` with reviewed changes and check CI. Tag the matching
+  revision `vX.Y.Z`. Never move an existing release tag.
+- [ ] Create a **draft** GitHub release on that tag. Include what changed, in-place
+  upgrade instructions, package, version code and SHA-256. Attach the reviewed
+  `citrus-care.apk` as a release asset, not a source commit.
+- [ ] Check the staged asset name, uploaded state, byte count and GitHub
+  `sha256:` digest against the local file. Publish as the **latest stable** release.
+- [ ] Check the [public release API](https://api.github.com/repos/ozimid/citrus-care/releases/latest)
+  with the app's `androidUpdate` parser. Older installs must see the versioned APK,
+  current installs must see no update. Verify the prompt on the previous version.
+- [ ] Follow **Download the APK** on [citruscare.net](https://citruscare.net) and
+  compare the downloaded bytes to the approved artifact. Check the in-place install.
+- [ ] For a website change only, deploy the reviewed web workspace to the Fly app
+  in `fly.toml` and run `PLAYWRIGHT_BASE_URL=https://citruscare.net npm run e2e`.
+  Check the relevant public document as well as the download.
 
-Go when ALL are true:
-- Landing page loads and `/login`, `/signup` work.
-- Signup creates an auth user and a `profiles` row (trigger fires).
-- `/plants` is protected (anonymous redirects to `/login`).
-- Add plant → plant appears in list and on detail page.
-- Capture photo → photo uploads to Storage under `photos/<user_id>/<plant_id>/…`.
-- AI returns a structured assessment in under ~15 s.
-- Assessment renders with health score, symptoms, causes, recommendations.
-- Re-assess on the same plant shows a `comparison` section.
+## Recovery
 
-## Rollback
-
-Vercel: open the prior deployment → **Promote to Production**. Takes ~10 s.
-
-DB changes (if any): there are only two migrations and both are forward-only. If you need to fully reset, drop tables in reverse order:
-```sql
-drop table if exists public.assessments;
-drop table if exists public.plants;
-drop table if exists public.profiles;
-delete from storage.buckets where id = 'photos';
-```
-
-## Post-launch monitoring (manual at MVP scale)
-
-- Watch Vercel function logs for /api/assess errors and Gemini 502s.
-- Watch Google AI Studio for Gemini token spend.
-- Watch Supabase dashboard for storage usage (photo bucket).
+If a release is faulty, stop promoting it and restore the last known good release as
+latest for new downloads. Existing phones will not downgrade in place. Publish a
+corrected build with a **higher** version and code using the same signing key.
+Never tell users to uninstall to fix an update: it removes local data.

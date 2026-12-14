@@ -15,7 +15,7 @@ export default function PrivacyPage() {
         ← Back to Citrus Care
       </Link>
       <h1 className="mt-6 text-3xl font-semibold">Privacy</h1>
-      <p className="mt-4 text-sm text-muted-foreground">Last updated: July 2026</p>
+      <p className="mt-4 text-sm text-muted-foreground">Last updated: December 13, 2026</p>
 
       <div className="mt-8 space-y-6 text-base leading-7 text-foreground">
         <p>
@@ -46,10 +46,16 @@ export default function PrivacyPage() {
         <section>
           <h2 className="text-xl font-semibold">Network use</h2>
           <p className="mt-2 text-muted-foreground">
-            The app makes two kinds of network request, neither of which carries personal data: a
-            one-time download of the on-device AI model, and — if you add a ZIP code to a plant —
-            an anonymous weather forecast lookup (Open-Meteo) to time watering. No account or
-            identifier is attached to either.
+            The app downloads the AI model you choose. If you enter a ZIP code, the app sends
+            it to Open-Meteo to find the location and uses the resulting coordinates to get
+            the forecast. The 3D training exercises work offline.
+          </p>
+          <p className="mt-2 text-muted-foreground">
+            When you tap Check for updates in Profile, the app asks GitHub for the latest
+            release and compares versions on your phone. If you choose Update, the app
+            downloads the signed Android package from GitHub and asks Android to install it.
+            These requests do not include your plant records, photos or installed app version.
+            As with other internet requests, the service receives your IP address.
           </p>
         </section>
 

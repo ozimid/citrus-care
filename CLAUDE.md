@@ -37,6 +37,8 @@ npm run typecheck         # tsc --noEmit (web)
 - `@citrus/shared` → `packages/shared/src`
 
 ## Key Files
+- **Android distribution:** `SHIP.md` and `apps/mobile/README.md`. `AppUpdateButton.tsx` asks GitHub only on tap, `src/lib/app-update.ts` compares stable versions locally, and `apps/mobile/modules/citrus-updater` verifies and installs the signed APK after consent.
+- **Offline training:** `apps/mobile/src/screens/OrchardScreen.tsx` hosts harvest, pruning, watering and fertilizing. Keep the Three.js scene separate from the pure practice rules and real plant data.
 - `apps/mobile/src/lib/assess.ts` — the assess flow: local save FIRST → run Gemma → persist locally. No cloud fallback; failures are terminal + retryable. 25s slow-hint / 120s interrupt ceiling.
 - `apps/mobile/src/lib/spike-vlm.ts` — the on-device diagnosis prompt + tolerant JSON extractor + shared-schema parse.
 - `apps/mobile/src/lib/care-profile-local.ts` + `care-profile-io.ts` — F20 care profile generated on-device (text-only Gemma), stored on the plant.
@@ -88,7 +90,7 @@ If your change conflicts with Architecture or the PRD, stop and surface it befor
 - **All model output is Zod-validated** with the shared schema, via the tolerant extractor (the local model has no `responseSchema`). Never trust raw JSON.
 - **No cloud fallback.** An on-device failure (not-ready / OOM / unreadable / timeout) is a terminal, honest, retryable error — never a silent escalation. Keep the 25s slow-hint / 120s interrupt ceiling.
 - **The single model session runs one request at a time** (FIFO mutex in `LocalEngineProvider`) — a diagnosis and a care-profile call must not overlap.
-- **Nothing leaves the phone.** The only network calls are the model download and anonymous Open-Meteo weather. Do not add analytics, uploads, or telemetry.
+- **Plant records and photos stay local.** Network use is limited to model downloads, optional Open-Meteo lookups and user-initiated GitHub update checks and downloads. No background checks, analytics, uploads or telemetry.
 - **User-facing errors are generic/honest strings.** Log details via `console.error`, never surface raw model/runtime text.
 - **Backup is data-only.** Export/import carries plants/assessments/watering/photo-index; photo binaries stay on the phone. Import must never overwrite existing local data.
 - **Trunk-based.** Work lands on `main`; CI gates push. (The D-17 branch and PR #1 were merged 2026-07-16.)
@@ -119,4 +121,4 @@ Don't pick for the user.
 
 ## Environment
 
-**No secrets.** The product needs no API keys, no Supabase URL/anon key, no Google client IDs — all of that was deleted with the backend (D-17). The mobile app is self-contained; the web landing is static. The only runtime network dependencies are the Gemma model download (in-app, over Wi-Fi) and anonymous Open-Meteo weather lookups.
+**No secrets.** The product needs no API keys, no Supabase URL/anon key, no Google client IDs — all of that was deleted with the backend (D-17). The mobile app is self-contained; the web landing is static. Training requires neither an AI model nor network access. Keep the network disclosures in both READMEs and the privacy notice in sync.

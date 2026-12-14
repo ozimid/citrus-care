@@ -2,11 +2,11 @@
 
 **This app is the product.** Photo-driven plant care that runs entirely on the phone: no accounts, no
 server, no API keys. Network use is limited to model downloads, anonymous weather lookups and
-user-initiated Android update checks. No plant records or photos are sent.
+user-initiated Android update checks and downloads. No plant records or photos are sent by these requests.
 
 ## What it does
 
-- **Assess** — snap a leaf, a whole plant or a pruning cut; Gemma 4 E2B runs on the phone and returns a
+- **Assess** — snap a leaf, a whole plant or a pruning cut; the selected on-device model returns a
   structured diagnosis (health score, symptoms, causes, ranked actions). A re-assessment shows
   better/same/worse, computed deterministically from the scores.
 - **Ask about this plant (F38)** — a per-plant chat grounded in that plant's own stored record: its care
@@ -16,8 +16,28 @@ user-initiated Android update checks. No plant records or photos are sent.
   (`docs/research/pruning-rules.md`). The rules are correct whether or not the model marks anything.
 - **Watering** — weather-aware next-water dates from an on-device care profile plus anonymous Open-Meteo.
 - **Timeline, before/after slider, reminders, backup** — all local.
+- **Training** — four offline 3D activities under **Profile**, independent of AI setup.
 
 Design contract for the two AI tools: `docs/design/plant-tools.md`.
+
+### Training
+
+| Activity | What you practice |
+| --- | --- |
+| Citrus harvest | Rotate the tree and pick ripe fruit. |
+| Citrus pruning | Inspect six branches and decide which to keep or prune. |
+| Citrus watering | Check below the surface, pour in stages, watch drainage and empty the saucer. Also available from a citrus plant's Watering section. |
+| Citrus fertilizing | Across six visits, check growth, soil moisture and time since feeding. If feeding is due, use the practice label and pot volume to measure the dose. |
+
+For example, a **practice** label of 1 scoop per 5 L gives 2 scoops for a 10 L pot.
+The last visit changes the rate. Use your own product label for real trees. Wrong
+amounts stay in the scoop; hints allow another attempt. The score counts first tries.
+Practice never logs real care, updates reminders or changes a plant.
+
+`src/screens/OrchardScreen.tsx` hosts the on-demand Three.js scene in Expo GL.
+`src/lib/feeding-game.ts` handles decisions and scoring; `feeding-pot.ts` animates the
+bag, scoop and granules. Test the native views on Android, including reduced motion,
+rotation, compact screens and replay. See [screenshots](../../README.md).
 
 ## Setup
 
@@ -75,10 +95,21 @@ Citrus Care as an install source or to confirm installation. The local Android m
 release digest, signing certificate, package and version before using PackageInstaller. This
 self-updater is for the directly distributed APK, not a Play Store build.
 
+If prompted, enable **Allow from this source** for Citrus Care and return to the app.
+If you decline, installation stops. Reopen the app if Android closes it after an update.
+If verification fails, keep the current install, check connectivity and free space, and
+retry from Profile. There are no background checks or mandatory updates.
+
+The release metadata parser is in `src/lib/app-update.ts`; the user prompt lives in
+`src/components/AppUpdateButton.tsx`. The local Expo module under `modules/citrus-updater`
+handles permissions, transfer, verification and installation. A change to the native
+module requires a new Android build, not just a JavaScript reload.
+
 For each release, increase the stable `X.Y.Z` version and Android `versionCode`, keep
 `com.citruscare.app` and the existing EAS signing key, and attach `citrus-care.apk` to the
 matching `vX.Y.Z` GitHub release. Verify the signer against the previous public APK and test
 installing over it before publishing. A build with a separate preview app ID is not an update.
+Follow the [release checklist](../../SHIP.md).
 
 ## Architecture: the pure / `-io` split
 
