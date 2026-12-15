@@ -84,7 +84,6 @@ describe("filterPlantsByQuery", () => {
       species: null,
       subLabel: "Tree · Unknown cultivar",
       latestScore: null,
-      trend: null,
       createdAt: "2026-09-19T00:00:00.000Z",
       location: null,
       zipCode: null,

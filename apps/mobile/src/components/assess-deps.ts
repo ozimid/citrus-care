@@ -26,11 +26,11 @@ export function buildAssessDeps(
   localEngine: LocalEngineContextValue,
   size: { width: number; height: number },
   context: string,
-  overrides?: { persist?: LocalAssessDeps["persist"] },
+  overrides?: { persist?: LocalAssessDeps["persist"]; takenAt?: string },
 ): AssessDeps {
   return {
     savePhoto: savePlantPhoto,
-    linkPhoto: linkPhotoToAssessment,
+    linkPhoto: (id, entry) => linkPhotoToAssessment(id, { ...entry, createdAt: overrides?.takenAt ?? entry.createdAt }),
     local: {
       isReady: localEngine.isReady,
       // 512px long edge for the local model (full-res turns seconds into
@@ -46,7 +46,9 @@ export function buildAssessDeps(
         }),
       interrupt: localEngine.interrupt,
       // The phone inserts the row itself into the local store.
-      persist: overrides?.persist ?? persistLocalAssessment,
+      persist: overrides?.persist ?? ((input) => persistLocalAssessment(input, {
+        modelId: localEngine.modelId, takenAt: overrides?.takenAt,
+      })),
     },
   };
 }

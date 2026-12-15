@@ -20,7 +20,7 @@ import { PendingWalkCard } from "../components/PendingWalkCard";
 import { TodayCard } from "../components/TodayCard";
 import { ZonesSheet } from "../components/ZonesSheet";
 import { bandColor } from "../lib/health";
-import { gardenTrend, type PlantListItem } from "../lib/plants";
+import type { PlantListItem } from "../lib/plants";
 import { loadPlantsSort, savePlantsSort, type PlantsSort } from "../lib/plants-sort-io";
 import { groupByZone, sortByStaleness } from "../lib/walk-order";
 import { weatherAlertsFor, type WeatherAlert } from "../lib/weather-alerts";
@@ -42,7 +42,7 @@ import type { WeatherSummary } from "../lib/weather";
 import { PlantDetailScreen } from "./PlantDetailScreen";
 
 // Plants tab per the native design doc §3/§4: card rows with name, species
-// line, latest-trend chip and a health ring colored by the shared score
+// line and a health ring colored by the shared score
 // bands. RLS scopes the query to the signed-in user; pull-to-refresh re-runs
 // it. Tapping a card opens the plant detail modal; the "Add plant" button
 // (header + empty state) opens the new-plant sheet.
@@ -215,10 +215,6 @@ export function PlantsScreen({ refreshToken = 0 }: { refreshToken?: number }) {
           <IconLabel icon={Plus} size={17} style={[styles.addButtonText, { color: t.onGreen }]}>Add plant</IconLabel>
         </Pressable>
       </View>
-      {/* #3 — the north star, visible: "2 of 3 plants improving". */}
-      {items && gardenTrend(items) ? (
-        <Text style={[styles.trendLine, { color: t.sub }]}>{gardenTrend(items)!.line}</Text>
-      ) : null}
       {error ? <Text style={[styles.errorBanner, { color: t.danger }]}>{error}</Text> : null}
       {items && items.length > 1 ? (
         <View style={styles.toolbar}>
@@ -387,7 +383,6 @@ function PlantCard({
           </Text>
         ) : null}
         <View style={styles.chipRow}>
-          {item.trend ? <TrendChip trend={item.trend} t={t} scheme={scheme} /> : null}
           {needsWater ? (
             <View style={[styles.trendChip, { backgroundColor: t.green + "22" }]}>
               <IconLabel icon={Droplet} size={13} style={[styles.trendChipText, { color: t.green }]}>Needs water</IconLabel>
@@ -419,23 +414,6 @@ function SortOption({ text, selected, onPress, t }: { text: string; selected: bo
         {text}
       </Text>
     </Pressable>
-  );
-}
-
-/** "Better"/"Same"/"Worse"/"Unknown"/"First assessment" in the web badge colors. */
-function TrendChip({ trend, t, scheme }: { trend: string; t: Tokens; scheme: "light" | "dark" }) {
-  const color =
-    trend === "Better"
-      ? bandColor("good", scheme)
-      : trend === "Same"
-        ? bandColor("fair", scheme)
-        : trend === "Worse"
-          ? bandColor("poor", scheme)
-          : t.sub;
-  return (
-    <View style={[styles.trendChip, { backgroundColor: color + "22" }]}>
-      <Text style={[styles.trendChipText, { color }]}>{trend}</Text>
-    </View>
   );
 }
 
@@ -474,7 +452,6 @@ const styles = StyleSheet.create({
   },
   addButtonText: { fontSize: 13, fontWeight: "600" },
   errorBanner: { fontSize: 13, paddingHorizontal: 20, marginBottom: 8 },
-  trendLine: { fontSize: 13, fontWeight: "600", paddingHorizontal: 20, marginTop: -6, marginBottom: 8 },
   toolbar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 20, marginBottom: 10 },
   segment: { flex: 1, flexDirection: "row", borderWidth: 1, borderRadius: RADIUS, overflow: "hidden" },
   segmentOption: { flex: 1, flexDirection: "row", gap: 5, minHeight: 48, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },

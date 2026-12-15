@@ -8,7 +8,6 @@ import { subjectLabel } from "../lib/plant-detail";
 import {
   REMINDER_INTERVALS,
   formatReminderDate,
-  reminderRationale,
   scheduleReminder,
   suggestedReminderInterval,
 } from "../lib/reminders";
@@ -54,14 +53,8 @@ export function DiagnosisScreen({ diagnosis, plantId, plantName, onDone }: Props
   const [reminder, setReminder] = useState<ReminderState>({ kind: "idle" });
 
   const band = healthBand(diagnosis.health_score);
-  // #3 north-star loop: the re-check interval is derived from how the plant is
-  // doing — a struggling plant is asked back sooner. The metric this app is
-  // named for needs a second assessment; this is what produces one.
-  const interval = suggestedReminderInterval(
-    diagnosis.health_score,
-    diagnosis.comparison?.delta ?? null,
-  );
-  const rationale = reminderRationale(diagnosis.health_score, diagnosis.comparison?.delta ?? null);
+  const interval = suggestedReminderInterval(diagnosis.health_score);
+  const rationale = "Check the same area from a similar distance and in similar light.";
   const color = bandColor(band.key, scheme);
   const recommendations = diagnosis.recommendations.slice().sort((a, b) => a.priority - b.priority);
 
@@ -87,7 +80,7 @@ export function DiagnosisScreen({ diagnosis, plantId, plantName, onDone }: Props
   return (
     <View style={[styles.root, { backgroundColor: t.canvas }]}>
       <View style={styles.header}>
-        <Text style={[styles.heading, { color: t.text }]}>Diagnosis</Text>
+        <Text style={[styles.heading, { color: t.text }]}>Assessment</Text>
         <View style={[styles.contextChip, { backgroundColor: t.card, borderColor: t.border }]}>
           <IconLabel icon={Sprout} size={17} style={[styles.contextChipText, { color: t.sub }]} numberOfLines={1}>
             {plantName}
@@ -102,11 +95,11 @@ export function DiagnosisScreen({ diagnosis, plantId, plantName, onDone }: Props
             <Text style={[styles.scoreOutOf, { color: t.sub }]}>/ 100</Text>
           </View>
           <Text style={[styles.scoreKind, { color: t.sub }]}>
-            {diagnosis.subject === "cut" ? "PRUNING CUT HEALTH" : "HEALTH"}
+            AI PHOTO ESTIMATE
           </Text>
-          <View style={[styles.bandBadge, { backgroundColor: color + "22" }]}>
-            <Text style={[styles.bandBadgeText, { color }]}>{band.label}</Text>
-          </View>
+          <Text style={[styles.estimateNote, { color: t.sub }]}>
+            Lighting and framing can change this score. It cannot confirm recovery.
+          </Text>
           <Text style={[styles.summary, { color: t.text }]}>{diagnosis.summary}</Text>
           {/* F21: what the model says it saw — the answer to a question the
               user used to have to answer first. Absent on pre-F21 rows. */}
@@ -124,18 +117,6 @@ export function DiagnosisScreen({ diagnosis, plantId, plantName, onDone }: Props
           </View>
         </View>
 
-        {diagnosis.comparison ? (
-          <Card t={t} title="Compared to last time">
-            <Text style={[styles.body, { color: t.text }]}>
-              <Text style={{ fontWeight: "600", color: deltaColor(diagnosis.comparison.delta, t, scheme) }}>
-                {capitalize(diagnosis.comparison.delta)}
-              </Text>
-              {" — "}
-              {diagnosis.comparison.notes}
-            </Text>
-          </Card>
-        ) : null}
-
         {diagnosis.symptoms.length > 0 ? (
           <Card t={t} title="Symptoms">
             <View style={styles.chipWrap}>
@@ -152,7 +133,7 @@ export function DiagnosisScreen({ diagnosis, plantId, plantName, onDone }: Props
         ) : null}
 
         {diagnosis.causes.length > 0 ? (
-          <Card t={t} title="Likely causes">
+          <Card t={t} title="Possible causes">
             <View style={styles.causeList}>
               {diagnosis.causes.map((c, i) => {
                 const chip = bandColor(LEVEL_BAND[c.likelihood], scheme);
@@ -185,7 +166,7 @@ export function DiagnosisScreen({ diagnosis, plantId, plantName, onDone }: Props
                   ]}
                 >
                   {i === 0 ? (
-                    <Text style={[styles.planFirst, { color: t.green }]}>DO THIS FIRST</Text>
+                    <Text style={[styles.planFirst, { color: t.green }]}>FIRST SUGGESTION</Text>
                   ) : null}
                   <Text style={[styles.planAction, { color: t.text }]}>
                     {r.priority}. {r.action}
@@ -247,16 +228,6 @@ function Card({ t, title, children }: { t: Tokens; title: string; children: Reac
   );
 }
 
-function deltaColor(delta: "better" | "same" | "worse" | "unknown", t: Tokens, scheme: "light" | "dark"): string {
-  if (delta === "better") return bandColor("good", scheme);
-  if (delta === "worse") return bandColor("poor", scheme);
-  return t.sub;
-}
-
-function capitalize(s: string): string {
-  return s.charAt(0).toUpperCase() + s.slice(1);
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1, paddingTop: 68 },
   header: {
@@ -267,7 +238,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     gap: 12,
   },
-  heading: { fontSize: 24, fontWeight: "600", letterSpacing: -0.4 },
+  heading: { fontSize: 21, fontWeight: "600", flexShrink: 1 },
   contextChip: {
     flexShrink: 1,
     borderWidth: StyleSheet.hairlineWidth,
@@ -296,8 +267,7 @@ const styles = StyleSheet.create({
   scoreValue: { fontSize: 36, fontWeight: "700", fontVariant: ["tabular-nums"] },
   scoreOutOf: { fontSize: 12 },
   scoreKind: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8 },
-  bandBadge: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4 },
-  bandBadgeText: { fontSize: 13, fontWeight: "700" },
+  estimateNote: { fontSize: 13, lineHeight: 18, textAlign: "center" },
   badgeRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6 },
   subjectChip: {
     borderWidth: 1,

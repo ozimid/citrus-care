@@ -557,11 +557,7 @@ function ModelCard() {
       `Switch to ${other.label}?`,
       warnPrefix +
         `${cost}\n\n` +
-        `Diagnoses you already have were made by ${spec.label}. They stay exactly as they are — a new reading from ${other.label} is a different model's opinion, not a correction of the old one.\n\n` +
-        // The forward consequence, which is the one that actually bites: the
-        // trend is computed from health scores alone (assessment-store's
-        // withComputedComparison), and nothing records which model scored one.
-        `Better, same or worse is worked out by comparing health scores. Your next diagnosis will be scored by ${other.label} and compared against a score from ${spec.label} — the first comparison after a switch may say more about the models than about the plant.\n\n` +
+        `Previous assessments stay on your phone. New AI estimates come from ${other.label}. Scores from different models are not directly comparable.\n\n` +
         `${spec.label} stays on this phone until you free the space.`,
       [
         { text: "Cancel", style: "cancel" },

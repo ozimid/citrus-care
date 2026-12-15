@@ -341,8 +341,7 @@ function KnowsStrip({
         <View style={[styles.knowsBody, { backgroundColor: t.card, borderColor: t.border }]}>
           <Text style={[styles.knowsLine, { color: t.text }]}>
             {facts.latest
-              ? `Health ${facts.latest.score}/100 · assessed ${facts.latest.dateLabel}` +
-                (facts.latest.trend ? ` · ${facts.latest.trend.toLowerCase()} than before` : "")
+              ? `AI estimate ${facts.latest.score}/100 · ${facts.latest.dateLabel}`
               : "Not assessed yet — no photo to go on."}
           </Text>
           {facts.latest && facts.latest.symptoms.length > 0 ? (

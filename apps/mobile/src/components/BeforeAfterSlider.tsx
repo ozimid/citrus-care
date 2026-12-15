@@ -38,9 +38,9 @@ export function BeforeAfterSlider({ before, after, t }: Props) {
 
   return (
     <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}>
-      <Text style={[styles.title, { color: t.sub }]}>VISUAL RECOVERY COMPARISON</Text>
+      <Text style={[styles.title, { color: t.sub }]}>COMPARE PHOTOS</Text>
       <Text style={[styles.hint, { color: t.sub }]}>
-        Drag the handle to compare the first assessment with the latest.
+        Check that the same area is visible in similar light.
       </Text>
       <View
         {...pan.panHandlers}
@@ -65,15 +65,15 @@ export function BeforeAfterSlider({ before, after, t }: Props) {
               source={before.source}
               style={{ width, height: "100%" }}
               resizeMode="cover"
-              accessibilityLabel="First photo"
+              accessibilityLabel="Earlier photo"
             />
           ) : null}
         </View>
         <View style={[styles.tag, styles.tagLeft]} pointerEvents="none">
-          <Text style={styles.tagText}>Before · {before.dateLabel}</Text>
+          <Text style={styles.tagText}>{before.dateLabel}</Text>
         </View>
         <View style={[styles.tag, styles.tagRight]} pointerEvents="none">
-          <Text style={styles.tagText}>After · {after.dateLabel}</Text>
+          <Text style={styles.tagText}>{after.dateLabel}</Text>
         </View>
         <View style={[styles.divider, { left: `${position}%` }]} pointerEvents="none">
           <View style={styles.handle}>

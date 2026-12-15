@@ -8,9 +8,10 @@ export function HealthRing({ score, scheme }: { score: number | null; scheme: "l
   return (
     <View
       accessible
-      accessibilityLabel={`Health ${score}, ${band.label}`}
+      accessibilityLabel={`AI estimate ${score} out of 100`}
       style={[styles.ring, { borderColor: color }]}
     >
+      <Text maxFontSizeMultiplier={1.1} style={{ color, fontSize: 10, fontWeight: "600" }}>AI</Text>
       <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.score, { color }]}>{score}</Text>
     </View>
   );
@@ -21,7 +22,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    borderWidth: 3.5,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
   },

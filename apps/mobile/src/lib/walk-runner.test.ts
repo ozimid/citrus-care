@@ -3,14 +3,12 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AssessmentDiagnosis } from "@citrus/shared";
 import { ANALYSIS_FAILED_ERROR, ANALYSIS_TIMEOUT_ERROR, LOCAL_UNAVAILABLE_ERROR, type AssessResult } from "./assess";
-import type { AssessmentStore } from "./assessment-store";
 import { LOCAL_SLOW_THRESHOLD_MS } from "./inference-budget";
 import type { QueuedPhoto } from "./photo-queue";
 import {
   CONSECUTIVE_TIMEOUT_LIMIT,
   WALK_SLOW_LABEL,
   WHEN_IDLE_CAP_MS,
-  anchorsByPlant,
   estimateRemainingMs,
   expectedCopy,
   formatMinutes,
@@ -20,7 +18,6 @@ import {
   summarizeWalk,
   summaryCounts,
   summaryHeadline,
-  withStoredDiagnosis,
   type ItemOutcome,
   type WalkControl,
   type WalkHooks,
@@ -686,55 +683,6 @@ describe("progressLabel / phaseLabel", () => {
 // The deterministic better/same/worse is injected only on persist
 // (withComputedComparison), so the summary, the bulk reminder and the opened
 // diagnosis must read the STORED row, never the model's.
-describe("withStoredDiagnosis (the D-W6 delta comes from the persisted row)", () => {
-  const raw = diagnosis({ health_score: 78 });
-  const stored: AssessmentStore = {
-    ["a1-00000001"]: {
-      id: "a1-00000001",
-      plantId: P1,
-      createdAt: "2026-09-19T09:00:00.000Z",
-      diagnosis: diagnosis({ health_score: 78, comparison: { delta: "worse", notes: "Health fell from 90 to 78." } }),
-      comparedToId: "a0-00000001",
-      engine: "on-device",
-    },
-  };
-
-  it("swaps the model's diagnosis for the stored one, comparison included", () => {
-    const result: AssessResult = { status: "assessed", assessmentId: "a1-00000001", diagnosis: raw, localUri: "file:///x.jpg" };
-    const out = withStoredDiagnosis(result, stored);
-    expect(out.status).toBe("assessed");
-    expect(out.diagnosis.comparison).toEqual({ delta: "worse", notes: "Health fell from 90 to 78." });
-    expect(raw.comparison).toBeUndefined(); // input untouched
-  });
-
-  it("keeps the model's diagnosis when the store has no such row (a degraded read), and leaves a rejection alone", () => {
-    const result: AssessResult = { status: "assessed", assessmentId: "missing-00000001", diagnosis: raw, localUri: "file:///x.jpg" };
-    expect(withStoredDiagnosis(result, stored)).toBe(result);
-    const rejection = rejected();
-    expect(withStoredDiagnosis(rejection, stored)).toBe(rejection);
-  });
-});
-
-describe("anchorsByPlant (the summary's 'vs. before' date is the anchor of the plant's latest assessed photo)", () => {
-  it("picks the anchor of the LATEST assessed outcome per plant — a second walk of the same plant wins over the first", () => {
-    const outcomes: ItemOutcome[] = [
-      { kind: "assessed", id: qid(1), plantId: P1, assessmentId: "a1", diagnosis: diagnosis(), durationMs: 1 },
-      { kind: "rejected", id: qid(2), plantId: P2, diagnosis: diagnosis({ subject: "not_a_plant" }) },
-      { kind: "assessed", id: qid(3), plantId: P1, assessmentId: "a3", diagnosis: diagnosis(), durationMs: 1 },
-      { kind: "failed", id: qid(4), plantId: P1, error: ANALYSIS_TIMEOUT_ERROR, timedOut: true },
-    ];
-    const anchorOf = { [qid(1)]: "2026-09-01T09:00:00.000Z", [qid(3)]: "2026-09-10T09:00:00.000Z", [qid(4)]: "2026-09-10T09:00:00.000Z" };
-
-    expect(anchorsByPlant(outcomes, anchorOf)).toEqual({ [P1]: "2026-09-10T09:00:00.000Z" });
-  });
-
-  it("is null for a plant whose assessed photo has no recorded anchor, and empty for no outcomes", () => {
-    const outcomes: ItemOutcome[] = [{ kind: "assessed", id: qid(1), plantId: P1, assessmentId: "a1", diagnosis: diagnosis(), durationMs: 1 }];
-    expect(anchorsByPlant(outcomes, {})).toEqual({ [P1]: null });
-    expect(anchorsByPlant([], {})).toEqual({});
-  });
-});
-
 describe("summarizeWalk", () => {
   const plants = [
     { id: P1, name: "Meyer lemon" },
@@ -755,8 +703,9 @@ describe("summarizeWalk", () => {
     { kind: "failed", id: qid(5), plantId: P2, error: ANALYSIS_FAILED_ERROR, timedOut: false },
   ];
 
-  it("makes one row per plant in first-seen order, with the latest score/band/delta and the per-kind counts", () => {
-    const rows = summarizeWalk(outcomes, plants, { [P1]: "2026-09-01T09:00:00.000Z", [P2]: null });
+  it("makes one row per plant in first-seen order, with the latest score and band and the per-kind counts", () => {
+    const rows = summarizeWalk(outcomes, plants);
+    expect(rows[0]).not.toHaveProperty("delta");
 
     expect(rows).toEqual([
       {
@@ -765,8 +714,6 @@ describe("summarizeWalk", () => {
         count: 3,
         latestScore: 78,
         latestBand: "Good",
-        delta: "better",
-        anchorDate: "2026-09-01T09:00:00.000Z",
         rejected: 0,
         failed: 0,
         timedOut: 1,
@@ -777,8 +724,6 @@ describe("summarizeWalk", () => {
         count: 2,
         latestScore: null,
         latestBand: null,
-        delta: null,
-        anchorDate: null,
         rejected: 1,
         failed: 1,
         timedOut: 0,
@@ -786,20 +731,19 @@ describe("summarizeWalk", () => {
     ]);
   });
 
-  it("reads an 'unknown' or missing comparison as no delta, and names a missing plant honestly", () => {
+  it("ignores legacy comparisons, and names a missing plant honestly", () => {
     const rows = summarizeWalk(
       [
         { kind: "assessed", id: qid(1), plantId: "gone-00000001", assessmentId: "a1", diagnosis: diagnosis({ health_score: 30, comparison: { delta: "unknown", notes: "n/a" } }), durationMs: 1 },
       ],
       plants,
-      {},
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ plantName: "Plant", latestScore: 30, latestBand: "Poor", delta: null, anchorDate: null });
+    expect(rows[0]).toMatchObject({ plantName: "Plant", latestScore: 30, latestBand: "Poor" });
   });
 
   it("is empty for an empty run", () => {
-    expect(summarizeWalk([], plants, {})).toEqual([]);
+    expect(summarizeWalk([], plants)).toEqual([]);
   });
 });
 

@@ -69,6 +69,13 @@ function stores(overrides: Partial<BackupStores> = {}): BackupStores {
 }
 
 describe("buildBackup / serializeBackup / parseBackup", () => {
+  it("restores legacy records and photo indexes without reviving a score verdict", () => {
+    const old = stores();
+    old.assessments[A1].diagnosis.comparison = { delta: "better", notes: "Health rose." };
+    const result = parseBackup(serializeBackup(buildBackup(old, "2026-12-15T12:00:00Z")));
+    expect(result?.stores).toEqual(stores());
+  });
+
   it("round-trips every store through a JSON document", () => {
     const doc = buildBackup(stores(), "2026-07-15T12:00:00Z");
     expect(doc.exportedAt).toBe("2026-07-15T12:00:00Z");

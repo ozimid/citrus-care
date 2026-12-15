@@ -17,7 +17,6 @@ import {
   scheduleReminder,
   schedulePruneReminder,
   scheduleWeatherAlert,
-  reminderRationale,
   suggestedReminderInterval,
   scheduleWateringReminder,
   syncWateringReminder,
@@ -65,41 +64,15 @@ describe("reminderContent", () => {
   it("names the plant in the design-doc style", () => {
     const content = reminderContent("Meyer Lemon");
     expect(content.title).toBe("Meyer Lemon is due for a check");
-    expect(content.body).toBe("Snap a quick photo to see how it's doing.");
+    expect(content.body).toBe("Check the same area in similar light. What changed?");
   });
 });
 
-// #3 north-star loop: the re-check interval is DERIVED from how the plant is
-// doing, and offered as the default — a struggling plant gets a sooner nudge.
 describe("suggestedReminderInterval", () => {
-  it("asks a struggling plant to come back sooner", () => {
-    expect(suggestedReminderInterval(35, null)).toBe("1w");
-    expect(suggestedReminderInterval(80, "worse")).toBe("1w");
-    expect(suggestedReminderInterval(55, null)).toBe("2w");
-    expect(suggestedReminderInterval(85, "same")).toBe("2w");
-    expect(suggestedReminderInterval(85, null)).toBe("1m");
-    expect(suggestedReminderInterval(85, "better")).toBe("1m");
-  });
-});
-
-// The derivation must be VISIBLE to feel intentional: without the why, "in 1
-// week" reads exactly like the old hard-coded default (designer finding).
-describe("reminderRationale", () => {
-  it("explains each branch in the user's terms", () => {
-    expect(reminderRationale(80, "worse")).toBe("Sooner, because it's worse than last time.");
-    expect(reminderRationale(35, null)).toBe("Sooner, because today's score is Poor.");
-    expect(reminderRationale(55, null)).toBe("Two weeks is enough to see a trend.");
-    expect(reminderRationale(85, null)).toBe("It's doing well — a month is fine.");
-  });
-
-  it("agrees with the interval it explains", () => {
-    for (const [score, delta] of [[35, null], [80, "worse"], [55, null], [85, null]] as const) {
-      const interval = suggestedReminderInterval(score, delta);
-      const why = reminderRationale(score, delta);
-      if (interval === "1w") expect(why).toContain("Sooner");
-      if (interval === "1m") expect(why).toContain("month");
-    }
-  });
+  it.each([[35, "1w"], [40, "2w"], [69, "2w"], [70, "1m"], [85, "1m"]] as const)(
+    "suggests a check-in for an estimate of %i without inferring a trend",
+    (score, interval) => expect(suggestedReminderInterval(score)).toBe(interval),
+  );
 });
 
 describe("formatLocalReminderDate", () => {
@@ -132,7 +105,7 @@ describe("scheduleReminder", () => {
     expect(scheduled[0]).toEqual({
       content: {
         title: "Meyer Lemon is due for a check",
-        body: "Snap a quick photo to see how it's doing.",
+        body: "Check the same area in similar light. What changed?",
         data: {
           plantId: "plant-1",
           plantName: "Meyer Lemon",
@@ -236,8 +209,6 @@ describe("batchReminderPlan (D-W10)", () => {
       count: 1,
       latestScore: 78,
       latestBand: "Good",
-      delta: null,
-      anchorDate: null,
       rejected: 0,
       failed: 0,
       timedOut: 0,
@@ -245,23 +216,22 @@ describe("batchReminderPlan (D-W10)", () => {
     };
   }
 
-  it("plans one re-check per plant that got a score, at the interval its score and trend suggest", () => {
+  it("plans one re-check per plant that got a score, at the interval its estimate suggests", () => {
     const plan = batchReminderPlan([
-      row({ plantId: "p-good", plantName: "Meyer Lemon", latestScore: 85, delta: "better" }),
-      row({ plantId: "p-fair", plantName: "Lime", latestScore: 55, delta: null }),
-      row({ plantId: "p-poor", plantName: "Kumquat", latestScore: 30, delta: "same" }),
-      row({ plantId: "p-worse", plantName: "Yuzu", latestScore: 90, delta: "worse" }),
+      row({ plantId: "p-good", plantName: "Meyer Lemon", latestScore: 85 }),
+      row({ plantId: "p-fair", plantName: "Lime", latestScore: 55 }),
+      row({ plantId: "p-poor", plantName: "Kumquat", latestScore: 30 }),
+      row({ plantId: "p-high", plantName: "Yuzu", latestScore: 90 }),
     ]);
     expect(plan).toEqual([
       { plantId: "p-good", plantName: "Meyer Lemon", interval: "1m" },
       { plantId: "p-fair", plantName: "Lime", interval: "2w" },
       { plantId: "p-poor", plantName: "Kumquat", interval: "1w" },
-      { plantId: "p-worse", plantName: "Yuzu", interval: "1w" },
+      { plantId: "p-high", plantName: "Yuzu", interval: "1m" },
     ]);
     for (const p of plan) {
       const r = [85, 55, 30, 90][plan.indexOf(p)];
-      const d = (["better", null, "same", "worse"] as const)[plan.indexOf(p)];
-      expect(p.interval).toBe(suggestedReminderInterval(r, d));
+      expect(p.interval).toBe(suggestedReminderInterval(r));
     }
   });
 

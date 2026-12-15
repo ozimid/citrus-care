@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AssessmentDiagnosis } from "@citrus/shared";
 import { mapPlantRows } from "./plants";
-import { mapTimelineRows, trendChipLabel } from "./plant-detail";
+import { mapTimelineRows } from "./plant-detail";
 import type { StoredAssessment } from "./assessment-store";
 import type { StoredPlant } from "./plant-store";
 import {
@@ -56,7 +56,7 @@ function assessment(overrides: Partial<StoredAssessment> = {}): StoredAssessment
 }
 
 describe("plantRowsFromStore → mapPlantRows", () => {
-  it("produces the latest score and trend chip from the newest assessment", () => {
+  it("produces the latest score but no trend chip from the newest assessment", () => {
     const plants = [plant()];
     const assessments = [
       assessment({ id: "a1", createdAt: "2026-07-10T00:00:00Z", diagnosis: diagnosis({ health_score: 60 }) }),
@@ -71,20 +71,20 @@ describe("plantRowsFromStore → mapPlantRows", () => {
     ];
     const [item] = mapPlantRows(plantRowsFromStore(plants, assessments));
     expect(item.latestScore).toBe(85);
-    expect(item.trend).toBe("Better");
+    expect(item).not.toHaveProperty("trend");
     expect(item.lastAssessedAt).toBe("2026-07-14T00:00:00Z");
   });
 
-  it("shows 'First assessment' for a single assessment with no comparison", () => {
+  it("shows only the estimate for a single assessment with no comparison", () => {
     const [item] = mapPlantRows(plantRowsFromStore([plant()], [assessment()]));
-    expect(item.trend).toBe("First assessment");
+    expect(item).not.toHaveProperty("trend");
     expect(item.latestScore).toBe(80);
   });
 
-  it("leaves score/trend null for a plant with no assessments", () => {
+  it("leaves score null for a plant with no assessments", () => {
     const [item] = mapPlantRows(plantRowsFromStore([plant()], []));
     expect(item.latestScore).toBeNull();
-    expect(item.trend).toBeNull();
+    expect(item).not.toHaveProperty("trend");
   });
 
   it("carries the sub-label fields through unchanged", () => {
@@ -94,7 +94,7 @@ describe("plantRowsFromStore → mapPlantRows", () => {
 });
 
 describe("timelineRowsFromStore → mapTimelineRows", () => {
-  it("orders newest-first and marks the earliest row 'First'", () => {
+  it("orders newest-first and ignores legacy trend labels", () => {
     const assessments = [
       assessment({ id: "a1", createdAt: "2026-07-10T00:00:00Z" }),
       assessment({
@@ -105,9 +105,7 @@ describe("timelineRowsFromStore → mapTimelineRows", () => {
     ];
     const entries = mapTimelineRows(timelineRowsFromStore(assessments, "p1"));
     expect(entries.map((e) => e.id)).toEqual(["a2", "a1"]);
-    expect(entries[0].deltaLabel).toBe("Worse");
-    expect(entries[1].deltaLabel).toBe("First");
-    expect(trendChipLabel(entries)).toBe("Worse");
+    expect(entries[0]).not.toHaveProperty("deltaLabel");
   });
 
   it("derives is_cut_care from the model's own subject (F21)", () => {

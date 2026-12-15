@@ -23,7 +23,7 @@ function scoreRow(assessment: StoredAssessment): AssessmentScoreRow {
 }
 
 /** Attach each plant's assessments (as the score-row subset the list mapper
- * reads) so mapPlantRows can derive latest score / trend / last-assessed. */
+ * reads) so mapPlantRows can derive latest estimate and last-assessed time. */
 export function plantRowsFromStore(plants: StoredPlant[], assessments: StoredAssessment[]): PlantRow[] {
   const byPlant = new Map<string, AssessmentScoreRow[]>();
   for (const assessment of assessments) {
@@ -91,6 +91,9 @@ export function timelineRowsFromStore(assessments: StoredAssessment[], plantId: 
     .sort(byEffectiveTimeDesc)
     .map((assessment) => ({
       id: assessment.id,
+      takenAt: assessment.takenAt,
+      walkId: assessment.walkId,
+      modelId: assessment.modelId,
       created_at: effectiveTime(assessment),
       health_score: assessment.diagnosis.health_score,
       diagnosis: assessment.diagnosis,

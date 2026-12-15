@@ -2,18 +2,16 @@
 // from the on-device stores by store-adapters and fed here; the thin read is
 // fetchPlants in plants-io.ts. The nested-assessments shape is a legacy of the
 // PostgREST embed the adapter now recreates — kept so these mappers, and their
-// tests, are unchanged.
+// tests, can use the same input.
 
 import type { Assessment, CareProfile, Plant } from "@citrus/shared";
 import { latestPhotoForPlant, photoForAssessment, type PhotoIndex } from "./photo-store";
-import { comparisonDelta } from "./plant-detail";
 import { parseStoredCareProfile } from "./watering";
 
 /** `created_at` is the assessment's EFFECTIVE time — the photo's takenAt when
  * a walk knew it, the analysis time otherwise (store-adapters maps it, F39
  * Phase 5) — so "latest" below means the newest photo, not the newest run. */
 export type AssessmentScoreRow = Pick<Assessment, "health_score" | "created_at"> & {
-  /** jsonb from the embed — untrusted; only comparison.delta is read, safely. */
   diagnosis?: unknown;
 };
 
@@ -47,9 +45,6 @@ export interface PlantListItem {
   species: string | null;
   subLabel: string;
   latestScore: number | null;
-  /** Card trend chip: "Better"/"Same"/"Worse"/"Unknown" from the latest
-   * assessment's comparison, "First assessment" when nothing prior existed. */
-  trend: string | null;
   createdAt: string;
   /** F20 watering inputs, carried on the list item so the needs-water chip is
    * computed locally — no per-card query, no per-card network. */
@@ -114,17 +109,6 @@ export function latestAssessedAt(
   return latestAssessment(assessments)?.created_at ?? null;
 }
 
-/** Trend chip for the plant card, from the latest assessment's comparison
- * delta (web AssessmentTimeline badge wording). A latest assessment with no
- * comparison had nothing prior to compare — "First assessment". */
-export function latestTrend(assessments: AssessmentScoreRow[] | null | undefined): string | null {
-  const latest = latestAssessment(assessments);
-  if (!latest) return null;
-  const delta = comparisonDelta(latest.diagnosis);
-  if (!delta) return "First assessment";
-  return delta.charAt(0).toUpperCase() + delta.slice(1);
-}
-
 export function mapPlantRows(rows: PlantRow[] | null | undefined): PlantListItem[] {
   return (rows ?? []).map((row) => ({
     id: row.id,
@@ -133,7 +117,6 @@ export function mapPlantRows(rows: PlantRow[] | null | undefined): PlantListItem
     species: row.species,
     subLabel: plantSubLabel(row),
     latestScore: latestScore(row.assessments),
-    trend: latestTrend(row.assessments),
     createdAt: row.created_at,
     location: row.location,
     zipCode: row.zip_code ?? null,
@@ -166,39 +149,4 @@ export function attachCoverPhotos(items: PlantListItem[], index: PhotoIndex): Pl
     const fallback = cover ?? latestPhotoForPlant(index, item.id);
     return { ...item, coverUri: fallback?.localUri ?? null };
   });
-}
-
-export interface GardenTrend {
-  improving: number;
-  /** Plants with a real directional trend (Better/Same/Worse — >= 2 assessments). */
-  compared: number;
-  line: string;
-}
-
-/**
- * #3 — the north star made visible, phrased so a healthy garden never reads
- * as failure (designer finding: "0 of 2 improving" punished stability):
- * decline is named when present, all-steady is celebrated, and Unknown is not
- * a trend. Null until at least one plant has a real trend.
- */
-export function gardenTrend(items: PlantListItem[]): GardenTrend | null {
-  const compared = items.filter(
-    (item) => item.trend === "Better" || item.trend === "Same" || item.trend === "Worse",
-  );
-  if (compared.length === 0) return null;
-  const improving = compared.filter((item) => item.trend === "Better").length;
-  const declining = compared.filter((item) => item.trend === "Worse").length;
-  const noun = compared.length === 1 ? "plant" : "plants";
-
-  let line: string;
-  if (improving > 0 && declining > 0) {
-    line = `${improving} improving · ${declining} getting worse`;
-  } else if (declining > 0) {
-    line = `${declining} of ${compared.length} ${noun} getting worse`;
-  } else if (improving === 0) {
-    line = `All ${compared.length} ${noun} holding steady`;
-  } else {
-    line = `${improving} of ${compared.length} ${noun} improving`;
-  }
-  return { improving, compared: compared.length, line };
 }

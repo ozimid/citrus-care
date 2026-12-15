@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   attachLocalPhotos,
-  comparisonDelta,
   formatTimelineDate,
   mapTimelineRows,
   parseTimelineDiagnosis,
   sliderPair,
   subjectLabel,
   subjectOf,
-  trendChipLabel,
   type TimelineRow,
 } from "./plant-detail";
 import { upsertPhoto, type PhotoIndex } from "./photo-store";
@@ -61,24 +59,12 @@ describe("formatTimelineDate", () => {
   });
 });
 
-describe("comparisonDelta", () => {
-  it("extracts a valid delta from the diagnosis jsonb", () => {
-    expect(comparisonDelta({ comparison: { delta: "worse" } })).toBe("worse");
-  });
-
-  it("returns null for missing, malformed, or unexpected values (jsonb is untrusted)", () => {
-    expect(comparisonDelta(null)).toBeNull();
-    expect(comparisonDelta({})).toBeNull();
-    expect(comparisonDelta({ comparison: "yes" })).toBeNull();
-    expect(comparisonDelta({ comparison: { delta: "bogus" } })).toBeNull();
-  });
-});
-
 describe("mapTimelineRows", () => {
-  it("labels deltas with the web badge wording, and the earliest row as First", () => {
-    const entries = mapTimelineRows(rows());
-    expect(entries.map((e) => e.deltaLabel)).toEqual(["Better", "Same", "First"]);
-    expect(entries.map((e) => e.delta)).toEqual(["better", "same", null]);
+  it("does not present old claims as observations", () => {
+    for (const entry of mapTimelineRows(rows())) {
+      expect(entry).not.toHaveProperty("delta");
+      expect(entry).not.toHaveProperty("deltaLabel");
+    }
   });
 
   it("maps score, cut flag, summary and date label; localUri starts null", () => {
@@ -89,13 +75,6 @@ describe("mapTimelineRows", () => {
     expect(latest.isCutCare).toBe(false);
     expect(latest.localUri).toBeNull();
     expect(first.isCutCare).toBe(true);
-  });
-
-  it("shows no chip for a middle row without a comparison (older data)", () => {
-    const [newest, middle] = rows();
-    delete (middle.diagnosis as { comparison?: unknown }).comparison;
-    const entries = mapTimelineRows([newest, middle, rows()[2]]);
-    expect(entries[1].deltaLabel).toBeNull();
   });
 
   it("tolerates null diagnosis and null is_cut_care", () => {
@@ -110,52 +89,12 @@ describe("mapTimelineRows", () => {
   });
 });
 
-// F21 §5: a score delta across two different subjects compares different
-// things. The mode system never knew this; detection does, automatically.
-describe("subject-change advisory", () => {
-  function subjectRows(subjects: (string | undefined)[]): TimelineRow[] {
-    return subjects.map((subject, i) => ({
-      id: `a${subjects.length - i}`,
-      created_at: `2026-0${7 - i}-10T09:00:00Z`,
-      health_score: 70,
-      is_cut_care: false,
-      diagnosis: {
-        summary: "s",
-        ...(subject ? { subject } : {}),
-        comparison: { delta: "same", notes: "n" },
-      },
-    }));
-  }
-
+describe("subjectOf", () => {
   it("extracts a valid subject from the untrusted diagnosis jsonb", () => {
     expect(subjectOf({ subject: "whole_plant" })).toBe("whole_plant");
     expect(subjectOf({ subject: "bogus" })).toBeNull();
     expect(subjectOf({})).toBeNull();
     expect(subjectOf(null)).toBeNull();
-  });
-
-  it("marks the delta advisory when the previous assessment saw a different subject", () => {
-    const [latest] = mapTimelineRows(subjectRows(["whole_plant", "leaf"]));
-    expect(latest.deltaAdvisory).toBe(true);
-    expect(latest.deltaLabel).toBe("Same · different framing");
-  });
-
-  it("leaves the delta plain when both assessments saw the same subject", () => {
-    const [latest] = mapTimelineRows(subjectRows(["leaf", "leaf"]));
-    expect(latest.deltaAdvisory).toBe(false);
-    expect(latest.deltaLabel).toBe("Same");
-  });
-
-  // Silence is not evidence of a change: pre-F21 rows have no subject.
-  it("never claims a framing change when either subject is unknown", () => {
-    expect(mapTimelineRows(subjectRows(["leaf", undefined]))[0].deltaAdvisory).toBe(false);
-    expect(mapTimelineRows(subjectRows([undefined, "leaf"]))[0].deltaAdvisory).toBe(false);
-    expect(mapTimelineRows(subjectRows([undefined, undefined]))[0].deltaAdvisory).toBe(false);
-  });
-
-  it("never marks the earliest row advisory — it has nothing to compare against", () => {
-    const entries = mapTimelineRows(subjectRows(["whole_plant", "leaf"]));
-    expect(entries[entries.length - 1].deltaAdvisory).toBe(false);
   });
 });
 
@@ -179,48 +118,39 @@ describe("attachLocalPhotos", () => {
   });
 });
 
-describe("trendChipLabel", () => {
-  it("is the latest assessment's delta label", () => {
-    expect(trendChipLabel(mapTimelineRows(rows()))).toBe("Better");
+describe("visual follow-ups", () => {
+  function photos() {
+    const records = rows().map(r => ({ ...r, takenAt: r.created_at, diagnosis: { subject: "leaf" } }));
+    return attachLocalPhotos(mapTimelineRows(records), indexFor({ a3: "file:///3.jpg", a2: "file:///2.jpg", a1: "file:///1.jpg" }));
+  }
+
+  it("finds the closest earlier photo of the same subject, skipping other views", () => {
+    const list = photos();
+    expect(sliderPair(list)?.before.id).toBe("a2");
+    list[1].diagnosis = { subject: "whole_plant" };
+    expect(sliderPair(list)?.before.id).toBe("a1");
   });
 
-  it("is 'First assessment' when the plant has exactly one", () => {
-    expect(trendChipLabel(mapTimelineRows([rows()[2]]))).toBe("First assessment");
+  it.each(["whole_plant", "cut", "not_a_plant", undefined])("does not compare a leaf with %s", subject => {
+    const [later, earlier] = photos();
+    expect(sliderPair([later, { ...earlier, diagnosis: { subject } }])).toBeNull();
   });
 
-  it("is null with no assessments, or when the latest of several has no delta", () => {
-    expect(trendChipLabel([])).toBeNull();
-    const [newest, , first] = rows();
-    delete (newest.diagnosis as { comparison?: unknown }).comparison;
-    expect(trendChipLabel(mapTimelineRows([newest, first]))).toBeNull();
-  });
-});
-
-describe("sliderPair (local photos only)", () => {
-  it("pairs the oldest and newest entries THAT HAVE local photos", () => {
-    const entries = attachLocalPhotos(
-      mapTimelineRows(rows()),
-      indexFor({ a3: "file:///3.jpg", a2: "file:///2.jpg", a1: "file:///1.jpg" }),
-    );
-    const pair = sliderPair(entries);
-    expect(pair?.before.id).toBe("a1");
-    expect(pair?.after.id).toBe("a3");
+  it("never uses a five-point increase as proof of recovery", () => {
+    const [later, earlier] = photos();
+    const different = { ...later, score: 65, diagnosis: { subject: "whole_plant" } };
+    expect(sliderPair([different, { ...earlier, score: 60 }])).toBeNull();
+    expect(different).not.toHaveProperty("delta");
   });
 
-  it("skips photo-less entries when pairing (old rows from before local-first)", () => {
-    const entries = attachLocalPhotos(
-      mapTimelineRows(rows()),
-      indexFor({ a3: "file:///3.jpg", a2: "file:///2.jpg" }),
-    );
-    const pair = sliderPair(entries);
-    expect(pair?.before.id).toBe("a2");
-    expect(pair?.after.id).toBe("a3");
-  });
-
-  it("is null with fewer than two locally-available photos", () => {
-    const entries = attachLocalPhotos(mapTimelineRows(rows()), indexFor({ a3: "file:///3.jpg" }));
-    expect(sliderPair(entries)).toBeNull();
-    expect(sliderPair(attachLocalPhotos(mapTimelineRows(rows()), {}))).toBeNull();
+  it("excludes the same walk, duplicate photos, missing files, unknown dates and rapid retakes", () => {
+    const [later, earlier] = photos();
+    expect(sliderPair([{ ...later, walkId: "a" }, { ...earlier, walkId: "a" }])).toBeNull();
+    for (const change of [{ localUri: later.localUri }, { localUri: null }, { takenAt: undefined },
+      { takenAt: "bad" }, { takenAt: "2026-07-10T08:00:00Z" }, { takenAt: "2026-07-12T08:00:00Z" }]) {
+      expect(sliderPair([later, { ...earlier, ...change }])).toBeNull();
+    }
+    expect(sliderPair([{ ...later, localUri: null }, earlier])).toBeNull();
     expect(sliderPair([])).toBeNull();
   });
 });

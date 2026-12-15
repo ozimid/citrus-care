@@ -22,7 +22,6 @@ import {
   type AssessPhase,
   type AssessResult,
 } from "./assess";
-import type { AssessmentStore } from "./assessment-store";
 import { healthBand } from "./health";
 import { LOCAL_SLOW_THRESHOLD_MS } from "./inference-budget";
 import { durationStats, type QueuedPhoto } from "./photo-queue";
@@ -266,18 +265,6 @@ export async function runWalk(
   return end("complete", items.length);
 }
 
-/** The runner's outcome carries what the assess step returned — the model's
- * raw parse. The deterministic better/same/worse (withComputedComparison) is
- * injected only when the row is PERSISTED, and only the id comes back, so the
- * summary's delta (D-W6), the bulk reminder's interval (D-W10) and the opened
- * diagnosis must read the stored row. A row the store cannot show (a degraded
- * read) keeps the model's — a missing delta, never a wrong one. */
-export function withStoredDiagnosis(result: AssessResult, store: AssessmentStore): AssessResult {
-  if (result.status !== "assessed") return result;
-  const stored = store[result.assessmentId]?.diagnosis;
-  return stored ? { ...result, diagnosis: stored } : result;
-}
-
 // ---- Progress copy (D-W8): a true count, phase words, measured minutes ----
 
 /** Median of the measured ring × photos left; null until two samples exist —
@@ -353,32 +340,10 @@ export interface WalkSummaryRow {
   count: number;
   latestScore: number | null;
   latestBand: string | null;
-  /** From the latest assessed photo's comparison; "unknown" reads as none. */
-  delta: "better" | "same" | "worse" | null;
-  /** The pre-walk anchor the deltas compare against (D-W6). */
-  anchorDate: string | null;
   rejected: number;
   /** Failed for a reason other than the ceiling; timeouts are counted apart. */
   failed: number;
   timedOut: number;
-}
-
-function deltaOf(diagnosis: AssessmentDiagnosis): WalkSummaryRow["delta"] {
-  const delta = diagnosis.comparison?.delta;
-  return delta === "better" || delta === "same" || delta === "worse" ? delta : null;
-}
-
-/** The summary's per-plant "vs. before <date>": the anchor of the plant's
- * LATEST assessed photo — the one whose delta the row shows. Anchors are per
- * (plant, walk) (D-W6), so `anchorOf` is keyed by photo id (what the screen
- * recorded when each photo was marked), and a mixed-walk run picks the walk
- * the shown delta was computed against, not the first walk of the plant. */
-export function anchorsByPlant(outcomes: ItemOutcome[], anchorOf: Record<string, string | undefined>): Record<string, string | null> {
-  const byPlant: Record<string, string | null> = {};
-  for (const outcome of outcomes) {
-    if (outcome.kind === "assessed") byPlant[outcome.plantId] = anchorOf[outcome.id] ?? null;
-  }
-  return byPlant;
 }
 
 /** One row per plant, in the order the run first reached it. Built from the
@@ -386,22 +351,18 @@ export function anchorsByPlant(outcomes: ItemOutcome[], anchorOf: Record<string,
 export function summarizeWalk(
   outcomes: ItemOutcome[],
   plants: Pick<PlantListItem, "id" | "name">[],
-  anchors: Record<string, string | null>,
 ): WalkSummaryRow[] {
   const names = new Map(plants.map((p) => [p.id, p.name] as const));
   const rows = new Map<string, WalkSummaryRow>();
   for (const outcome of outcomes) {
     let row = rows.get(outcome.plantId);
     if (!row) {
-      const anchor = anchors[outcome.plantId];
       row = {
         plantId: outcome.plantId,
         plantName: names.get(outcome.plantId) ?? "Plant",
         count: 0,
         latestScore: null,
         latestBand: null,
-        delta: null,
-        anchorDate: typeof anchor === "string" ? anchor : null,
         rejected: 0,
         failed: 0,
         timedOut: 0,
@@ -412,7 +373,6 @@ export function summarizeWalk(
     if (outcome.kind === "assessed") {
       row.latestScore = outcome.diagnosis.health_score;
       row.latestBand = healthBand(outcome.diagnosis.health_score).label;
-      row.delta = deltaOf(outcome.diagnosis);
     } else if (outcome.kind === "rejected") {
       row.rejected += 1;
     } else if (outcome.timedOut) {

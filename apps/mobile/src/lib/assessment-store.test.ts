@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { AssessmentDiagnosis } from "@citrus/shared";
 import {
-  COMPARISON_SAME_BAND,
   allAssessments,
   assessmentsForPlant,
   assessmentsForWalk,
   byEffectiveTimeDesc,
   comparisonAnchor,
-  deltaFromScores,
   effectiveTime,
   latestAssessmentId,
   parseAssessmentStore,
@@ -15,7 +13,6 @@ import {
   removePlantAssessments,
   serializeAssessmentStore,
   upsertAssessment,
-  withComputedComparison,
   type AssessmentStore,
   type StoredAssessment,
 } from "./assessment-store";
@@ -192,51 +189,13 @@ describe("comparisonAnchor", () => {
   });
 });
 
-// D-17: the on-device model gets no prior context (stateless per photo), so it
-// never emits `comparison`. We restore the better/same/worse trend
-// DETERMINISTICALLY from the two health scores — more reliable than asking a 2B
-// model to compare, and it feeds the unchanged comparisonDelta / latestTrend
-// mappers exactly like Gemini's comparison used to.
-describe("deltaFromScores", () => {
-  it("is 'better' when the score rises past the same-band", () => {
-    expect(deltaFromScores(60, 60 + COMPARISON_SAME_BAND)).toBe("better");
-    expect(deltaFromScores(50, 90)).toBe("better");
-  });
-
-  it("is 'worse' when the score falls past the same-band", () => {
-    expect(deltaFromScores(80, 80 - COMPARISON_SAME_BAND)).toBe("worse");
-    expect(deltaFromScores(90, 40)).toBe("worse");
-  });
-
-  it("is 'same' inside the band (noise, not a real trend)", () => {
-    expect(deltaFromScores(80, 80)).toBe("same");
-    expect(deltaFromScores(80, 80 + COMPARISON_SAME_BAND - 1)).toBe("same");
-    expect(deltaFromScores(80, 80 - COMPARISON_SAME_BAND + 1)).toBe("same");
-  });
-});
-
-describe("withComputedComparison", () => {
-  it("injects a comparison the timeline mapper can read", () => {
-    const result = withComputedComparison(diagnosis({ health_score: 85 }), 60);
-    expect(result.comparison?.delta).toBe("better");
-    expect(result.comparison?.notes).toContain("60");
-    expect(result.comparison?.notes).toContain("85");
-  });
-
-  it("leaves the first assessment WITHOUT a comparison (so it reads 'First')", () => {
-    const result = withComputedComparison(diagnosis({ health_score: 85 }), null);
-    expect(result.comparison).toBeUndefined();
-  });
-
-  it("strips a stray comparison on a first assessment", () => {
-    const withStray = diagnosis({ comparison: { delta: "better", notes: "hallucinated" } });
-    expect(withComputedComparison(withStray, null).comparison).toBeUndefined();
-  });
-
-  it("does not mutate the input diagnosis", () => {
-    const input = diagnosis({ health_score: 85 });
-    withComputedComparison(input, 60);
-    expect(input.comparison).toBeUndefined();
+describe("legacy assessment safety", () => {
+  it.each(["better", "same", "worse"] as const)("keeps the photo record but removes a stale %s conclusion", delta => {
+    const row = assessment({ id: A1, plantId: P1, diagnosis: diagnosis({ comparison: { delta, notes: "old" } }) });
+    const read = parseAssessmentStore(serializeAssessmentStore({ [A1]: row }));
+    expect(read[A1].diagnosis).toEqual(diagnosis());
+    expect(read[A1].id).toBe(A1);
+    expect(row.diagnosis.comparison?.delta).toBe(delta);
   });
 });
 
@@ -360,14 +319,8 @@ describe("removeAssessment", () => {
 
   it("re-anchors a dependant against the next older row it still has", () => {
     const { store: next } = removeAssessment(store, "a1");
-    // a2 still has a0 beneath it: the trend must survive, recomputed against
-    // a0 (80 → 80 = "same"), never left as the stale "worse" and never null —
-    // a null here makes the Plants card read "First assessment" over history.
     expect(next.a2.comparedToId).toBe("a0");
-    expect(next.a2.diagnosis.comparison).toEqual({
-      delta: "same",
-      notes: "Health held around 80.",
-    });
+    expect(next.a2.diagnosis.comparison).toBeUndefined();
     expect(next.a2.diagnosis.health_score).toBe(80);
     // Untouched rows keep their identity (no needless copies).
     expect(next.a0).toBe(base);

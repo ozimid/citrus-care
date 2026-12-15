@@ -52,7 +52,6 @@ function facts(overrides: Partial<PlantChatFacts> = {}): PlantChatFacts {
       summary: "Some yellowing on older leaves.",
       symptoms: ["Yellowing older leaves", "Leaf curl"],
       recommendations: ["Check drainage"],
-      trend: "Worse",
     },
     assessmentCount: 3,
     lastWateredLabel: "Aug 28, 2026",
@@ -78,6 +77,7 @@ describe("system prompt is about THIS plant", () => {
     expect(prompt).toContain("5");
     expect(prompt).toContain("35");
     expect(prompt).toContain("62");
+    expect(prompt).not.toContain("trend:");
     expect(prompt).toContain("Yellowing older leaves");
     expect(prompt).toContain("Aug 28, 2026");
     expect(prompt).toContain("Prune citrus after the last frost, not in autumn.");
@@ -171,9 +171,6 @@ describe("buildPlantChatFacts", () => {
           createdAt: "2026-08-20T10:00:00.000Z",
           dateLabel: "Aug 20, 2026",
           score: 62,
-          delta: "worse" as const,
-          deltaLabel: "Worse",
-          deltaAdvisory: false,
           summary: "Some yellowing on older leaves.",
           localUri: null,
           isCutCare: false,
@@ -190,9 +187,6 @@ describe("buildPlantChatFacts", () => {
           createdAt: "2026-07-20T10:00:00.000Z",
           dateLabel: "Jul 20, 2026",
           score: 70,
-          delta: null,
-          deltaLabel: "First",
-          deltaAdvisory: false,
           summary: "Healthy.",
           localUri: null,
           isCutCare: false,
@@ -208,7 +202,7 @@ describe("buildPlantChatFacts", () => {
     expect(built.species).toBe("Meyer lemon");
     expect(built.assessmentCount).toBe(2);
     expect(built.latest?.score).toBe(62);
-    expect(built.latest?.trend).toBe("Worse");
+    expect(built.latest).not.toHaveProperty("trend");
     expect(built.latest?.symptoms).toEqual(["Yellowing older leaves"]);
     expect(built.latest?.recommendations).toEqual(["Check drainage"]);
     expect(built.today).toBe("August 31, 2026");

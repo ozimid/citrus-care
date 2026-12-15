@@ -17,7 +17,6 @@ import { loadAssessmentStore } from "../lib/assessment-store-io";
 import { bandColor, healthBand } from "../lib/health";
 import { MAX_AUTO_ATTEMPTS, pickWalkCover, type QueuedPhoto } from "../lib/photo-queue";
 import { queuedPhotoUri } from "../lib/photo-queue-io";
-import { formatTimelineDate } from "../lib/plant-detail";
 import { setPlantCover } from "../lib/plant-store-io";
 import { deleteWalkIo } from "../lib/plants-io";
 import { batchReminderPlan, cancelReminder, RECHECK_REMINDER_KIND } from "../lib/reminders";
@@ -268,7 +267,7 @@ function rowCopy(
     const band = healthBand(state.diagnosis.health_score);
     return {
       icon: CircleCheck,
-      text: `${state.diagnosis.health_score} · ${band.label}`,
+      text: `AI ${state.diagnosis.health_score}`,
       spoken: `scored ${state.diagnosis.health_score}, ${band.label}`,
       color: bandColor(band.key, scheme),
       more: false,
@@ -435,21 +434,6 @@ async function confirmUndoWalk(walkIds: string[]): Promise<boolean> {
   });
 }
 
-function deltaLine(row: WalkSummaryRow): string | null {
-  if (!row.delta) return null;
-  const vs = row.anchorDate ? ` · vs. before ${formatTimelineDate(row.anchorDate)}` : "";
-  return `${capitalize(row.delta)}${vs}`;
-}
-
-/** Mirrors PlantDetailScreen's delta chip: better→good, same→fair, worse→poor
- * — the app's colour+word pairing, so "Worse" is never visually "Better". */
-function deltaColor(delta: WalkSummaryRow["delta"], t: Tokens, scheme: "light" | "dark"): string {
-  if (delta === "better") return bandColor("good", scheme);
-  if (delta === "same") return bandColor("fair", scheme);
-  if (delta === "worse") return bandColor("poor", scheme);
-  return t.sub;
-}
-
 function photosPart(row: WalkSummaryRow): string {
   return `${row.count} ${row.count === 1 ? "photo" : "photos"}`;
 }
@@ -511,9 +495,6 @@ export function WalkSummary({
     }
   }
   const counts = summaryCounts(result);
-  // The same register as DiagnosisScreen's rationale: say WHY the intervals
-  // differ, when they do (suggestedReminderInterval: lower score or a worse
-  // trend → sooner).
   const varied = new Set(batchReminderPlan(rows).map((p) => p.interval)).size > 1;
 
   async function remindAll() {
@@ -525,7 +506,7 @@ export function WalkSummary({
         return;
       }
       const who = `${scheduled} ${scheduled === 1 ? "plant" : "plants"}`;
-      setRemind({ kind: "done", message: `Reminders set for ${who}${varied ? " — sooner for the ones doing worse" : ""}`, ok: true });
+      setRemind({ kind: "done", message: `Reminders set for ${who}${varied ? " · earlier for lower AI estimates" : ""}`, ok: true });
     } catch (e) {
       console.error("[WalkSummary] reminders failed:", (e as Error).message);
       setRemind({ kind: "done", message: REMIND_FAILED_NOTE, ok: false });
@@ -545,7 +526,6 @@ export function WalkSummary({
         {rows.map((row) => {
           const band = row.latestScore === null ? null : healthBand(row.latestScore);
           const color = band ? bandColor(band.key, scheme) : t.sub;
-          const delta = deltaLine(row);
           const issues = issuesPart(row);
           const openable = row.latestScore !== null;
           return (
@@ -554,8 +534,7 @@ export function WalkSummary({
               accessibilityRole={openable ? "button" : undefined}
               accessibilityLabel={
                 `${row.plantName}, ${countsLine(row)}` +
-                (band ? `, latest score ${row.latestScore}, ${band.label}` : ", no score") +
-                (delta ? `, ${delta}` : "") +
+                (band ? `, latest AI estimate ${row.latestScore}, ${band.label}` : ", no score") +
                 (openable ? ". Opens the diagnosis" : "")
               }
               disabled={!openable}
@@ -568,9 +547,8 @@ export function WalkSummary({
                   <Text style={{ color: t.sub }}>{photosPart(row)}</Text>
                   {issues ? <Text style={{ color: t.text }}>{` · ${issues}`}</Text> : null}
                 </Text>
-                {delta ? <Text style={[styles.plantDelta, { color: deltaColor(row.delta, t, scheme) }]}>{delta}</Text> : null}
               </View>
-              <Text style={[styles.plantScore, { color }]}>{band ? `${row.latestScore} · ${band.label}` : "—"}</Text>
+              <Text style={[styles.plantScore, { color }]}>{band ? `AI ${row.latestScore}` : "—"}</Text>
             </Pressable>
           );
         })}
@@ -680,7 +658,6 @@ const styles = StyleSheet.create({
   plantBody: { flex: 1, gap: 2 },
   plantName: { fontSize: 15, fontWeight: "600" },
   plantCounts: { fontSize: 12, lineHeight: 17 },
-  plantDelta: { fontSize: 12, lineHeight: 17, fontWeight: "700" },
   plantScore: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
   remind: { borderWidth: 1, borderRadius: RADIUS, minHeight: 48, alignItems: "center", justifyContent: "center", marginTop: 4, paddingHorizontal: 12 },
   remindText: { fontSize: 15, fontWeight: "600", textAlign: "center" },

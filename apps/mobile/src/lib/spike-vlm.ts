@@ -5,13 +5,14 @@
 // structured output, so the extractor must survive prose and markdown fences.
 // The react-native-executorch wiring lives in VlmSpikeScreen (lazy-loaded).
 
+import { photoOnly } from "./assessment-store";
 import { assessmentDiagnosisSchema, type AssessmentDiagnosis } from "@citrus/shared";
 
 /** Compact system prompt: same diagnosis intent, subject contract and output
  * shape as the server's expert prompt (apps/api/src/gemini.ts), trimmed for a
  * ~2B on-device model. Both engines must agree on `subject` — it drives the
  * cut split and the non-plant rejection no matter which model answered. */
-export const SPIKE_SYSTEM_PROMPT = `You are a plant care expert. Say what the photo shows, diagnose it, and prescribe prioritized care actions for a home grower.
+export const SPIKE_SYSTEM_PROMPT = `Describe visible evidence in this photo for a home grower. Separate possible causes from observations. A single photo cannot establish a trend or prove a treatment worked. When causes are uncertain, recommend a check before treatment.
 
 First set "subject" to what you actually see:
 - "leaf": a close-up of one or a few leaves.
@@ -91,7 +92,7 @@ export function parseDiagnosisOutput(text: string): DiagnosisParseResult {
   }
   const parsed = assessmentDiagnosisSchema.safeParse(raw);
   if (!parsed.success) return { ok: false, reason: "schema-mismatch" };
-  return { ok: true, diagnosis: parsed.data };
+  return { ok: true, diagnosis: photoOnly(parsed.data) };
 }
 
 /** What the diagnosis may know about the plant beyond the photo (#4). All

@@ -9,7 +9,7 @@ import {
   WalkItemSheet, WalkItemsHeader, WalkRunHeader, WalkSummary,
   type RowState, type SheetAction,
 } from "../components/WalkSummary";
-import { persistDeferredAssessment, runAssess, type AssessDeps, type AssessPhase, type AssessResult } from "../lib/assess";
+import { persistDeferredAssessment, runAssess, type AssessDeps, type AssessPhase } from "../lib/assess";
 import { saveLastAssessDebug } from "../lib/assess-debug-io";
 import { assessmentsForWalk, effectiveTime } from "../lib/assessment-store";
 import { loadAssessmentStore } from "../lib/assessment-store-io";
@@ -27,7 +27,7 @@ import { batchReminderPlan, scheduleReminder } from "../lib/reminders";
 import { notificationScheduler } from "../lib/reminders-io";
 import { useTheme } from "../lib/theme-io";
 import {
-  anchorsByPlant, runWalk, summarizeWalk, withStoredDiagnosis,
+  runWalk, summarizeWalk,
   type ItemOutcome, type WalkControl, type WalkHooks, type WalkRunResult, type WalkRunnerDeps, type WalkSummaryRow,
 } from "../lib/walk-runner";
 import { DiagnosisScreen } from "./DiagnosisScreen";
@@ -136,13 +136,11 @@ export function WalkRunScreen({ items, plants, onFinished, onClose }: Props) {
   const depsFor = useCallback(async (item: QueuedPhoto, anchorIso: string, context: string): Promise<AssessDeps> => {
     const known = { width: item.width, height: item.height };
     const size = item.needsDims ? await Image.getSize(queuedPhotoUri(item)).catch(() => known) : known;
-    // The summary's "vs. before <date>" must name the date the comparison
-    // ACTUALLY used, not the runner's wall clock: for an imported roll the two
-    // are months apart. This is the effective anchor, so the label is true.
     const compareBeforeIso = await compareBeforeFor(item, anchorIso);
     anchorsRef.current[item.id] = compareBeforeIso;
     const options = {
       compareBeforeIso,
+      modelId: localEngine.modelId,
       updateCover: false,
       takenAt: item.takenAt ?? undefined,
       walkId: item.walkId,
@@ -163,20 +161,6 @@ export function WalkRunScreen({ items, plants, onFinished, onClose }: Props) {
     };
   }, [compareBeforeFor, localEngine, lock]);
 
-  /** The assess flow returns the model's raw parse; the deterministic
-   * better/same/worse is injected on persist and only the id comes back — so
-   * the outcome the summary, the bulk reminder and the opened diagnosis read
-   * is the STORED row. A failed read keeps the model's (no delta, never a wrong one). */
-  const stored = useCallback(async (result: AssessResult): Promise<AssessResult> => {
-    if (result.status !== "assessed") return result;
-    try {
-      return withStoredDiagnosis(result, await loadAssessmentStore());
-    } catch (e) {
-      console.error("[WalkRunScreen] stored diagnosis not read:", (e as Error).message);
-      return result;
-    }
-  }, []);
-
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
@@ -187,7 +171,7 @@ export function WalkRunScreen({ items, plants, onFinished, onClose }: Props) {
         const plantId = item.plantId as string;
         const uri = queuedPhotoUri(item);
         const assessDeps = await depsFor(item, anchorIso, await loadDiagnosisContext(plantId));
-        return stored(await runAssess(assessDeps, { plantId, photoUri: uri, savedUri: uri, force: false }, { onDebug: (d) => void saveLastAssessDebug(d) }));
+        return runAssess(assessDeps, { plantId, photoUri: uri, savedUri: uri, force: false }, { onDebug: (d) => void saveLastAssessDebug(d) });
       },
       markAnalyzing: (item, nowIso, anchorIso) => {
         // A fallback only: depsFor replaces this with the effective anchor the
@@ -271,17 +255,16 @@ export function WalkRunScreen({ items, plants, onFinished, onClose }: Props) {
         const deps = await depsFor(item, anchor, "");
         const assessmentId = await persistDeferredAssessment(deps, { plantId, photoUri: uri, savedUri: uri, diagnosis: outcome.diagnosis, raw: "" });
         await lock(() => completeQueued(item.id));
-        const { diagnosis } = await stored({ status: "assessed", assessmentId, diagnosis: outcome.diagnosis, localUri: uri });
-        setRow(item.id, { kind: "assessed", id: item.id, plantId, assessmentId, diagnosis, durationMs: 0 });
+        setRow(item.id, { kind: "assessed", id: item.id, plantId, assessmentId, diagnosis: outcome.diagnosis, durationMs: 0 });
         // Post-run the D-W9 cover pass has already happened: redo it for this plant only (best-effort).
         if (!running) await setWalkCovers(items.filter((i) => i.plantId === plantId), rowsRef.current);
         refreshSummary();
       })().catch(fail);
     }
-  }, [depsFor, items, lock, nameOf, refreshSummary, running, setRow, sheet, stored]);
+  }, [depsFor, items, lock, nameOf, refreshSummary, running, setRow, sheet]);
 
   const summaryRows = useMemo(
-    () => (result ? summarizeWalk(result.outcomes, plants, anchorsByPlant(result.outcomes, anchorsRef.current)) : []),
+    () => (result ? summarizeWalk(result.outcomes, plants) : []),
     [plants, result],
   );
   const assessedCount = result ? result.outcomes.filter((o) => o.kind === "assessed").length : 0;

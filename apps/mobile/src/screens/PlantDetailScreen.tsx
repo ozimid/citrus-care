@@ -30,13 +30,14 @@ import {
   parseTimelineDiagnosis,
   PLANT_DETAIL_LOAD_ERROR,
   sliderPair,
-  trendChipLabel,
+  subjectLabel,
+  subjectOf,
   type PlantDetailData,
-  type TimelineDelta,
   type TimelineEntry,
 } from "../lib/plant-detail";
 import { GENERIC_DELETE_PLANT_ERROR } from "../lib/plant-mutations";
 import { deletePlantWithPhotos, deleteWalkIo, fetchPlantDetail } from "../lib/plants-io";
+import { modelSpec } from "../lib/model-catalogue";
 import { assessmentsForWalk } from "../lib/assessment-store";
 import { loadAssessmentStore } from "../lib/assessment-store-io";
 import { newestFirst } from "../lib/local-id";
@@ -48,8 +49,8 @@ import { CaptureScreen } from "./CaptureScreen";
 import { DiagnosisScreen } from "./DiagnosisScreen";
 
 // Plant detail (design doc §4 row 6), presented as a Modal over the Plants
-// tab: header with health ring + trend chip, quarantine alert, before/after
-// slider (2+ local photos), reverse-chron timeline with delta chips, and the
+// tab: header with AI estimate, quarantine alert, before/after
+// slider (2+ local photos), reverse-chron timeline with photo subjects, and the
 // edit / delete / assess actions. All query + mapping logic is the tested
 // src/lib/plant-detail.ts; mutations are src/lib/plant-mutations.ts. Photos
 // come from the on-phone store (D-16) — plain file uris, no auth headers;
@@ -228,7 +229,6 @@ export function PlantDetailScreen({ plantId, onClose, onChanged }: Props) {
     undoAfterIndex += 1;
   }
   const pair = data ? sliderPair(timeline) : null;
-  const trend = data ? trendChipLabel(timeline) : null;
   const latest = timeline[0] ?? null;
   // F39 Phase 3: tag, codes, tag photo and the missing flag ride the detail
   // row (plantDetailRowFromStore) — one read, one record, for the header chip,
@@ -288,14 +288,6 @@ export function PlantDetailScreen({ plantId, onClose, onChanged }: Props) {
         </View>
       ) : plant ? (
         <ScrollView contentContainerStyle={styles.scroll}>
-          {trend ? (
-            <View style={[styles.trendChip, { borderColor: deltaColor(latest?.delta ?? null, t, scheme) }]}>
-              <Text style={[styles.trendChipText, { color: deltaColor(latest?.delta ?? null, t, scheme) }]}>
-                {trend}
-              </Text>
-            </View>
-          ) : null}
-
           <QuarantineCard plant={plant} t={t} scheme={scheme} />
 
           <Pressable
@@ -499,11 +491,11 @@ function TimelineRowCard({
 }) {
   const band = healthBand(entry.score);
   const scoreColor = bandColor(band.key, scheme);
-  const chipColor = entry.delta ? deltaColor(entry.delta, t, scheme) : t.sub;
+  const subject = subjectOf(entry.diagnosis);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Assessment on ${entry.dateLabel}, health ${entry.score}`}
+      accessibilityLabel={`Assessment on ${entry.dateLabel}, AI estimate ${entry.score}`}
       onPress={onPress}
       style={[styles.card, styles.row, { backgroundColor: t.card, borderColor: t.border }]}
     >
@@ -530,15 +522,11 @@ function TimelineRowCard({
           <Text style={[styles.rowDate, { color: t.text }]} numberOfLines={1}>
             {entry.dateLabel}
           </Text>
-          <Text style={[styles.rowScore, { color: scoreColor }]}>{entry.score}</Text>
+          <Text style={[styles.rowScore, { color: scoreColor }]}>AI {entry.score}</Text>
         </View>
-        <View style={styles.rowMeta}>
-          {entry.deltaLabel ? (
-            <View style={[styles.deltaChip, { backgroundColor: chipColor + "22" }]}>
-              <Text style={[styles.deltaChipText, { color: chipColor }]}>{entry.deltaLabel}</Text>
-            </View>
-          ) : null}
-        </View>
+        <Text style={[styles.rowMeta, { color: t.sub }]}>
+          {[subject && subjectLabel(subject), entry.modelId && modelSpec(entry.modelId).label].filter(Boolean).join(" · ") || "Photo assessment"}
+        </Text>
         {entry.summary ? (
           <Text style={[styles.rowSummary, { color: t.sub }]} numberOfLines={2}>
             {entry.summary}
@@ -547,14 +535,6 @@ function TimelineRowCard({
       </View>
     </Pressable>
   );
-}
-
-/** Web badge colors: Better emerald, Same amber, Worse red, Unknown/none gray. */
-function deltaColor(delta: TimelineDelta | null, t: Tokens, scheme: "light" | "dark"): string {
-  if (delta === "better") return bandColor("good", scheme);
-  if (delta === "same") return bandColor("fair", scheme);
-  if (delta === "worse") return bandColor("poor", scheme);
-  return t.sub;
 }
 
 const styles = StyleSheet.create({
@@ -589,14 +569,6 @@ const styles = StyleSheet.create({
   errorBanner: { fontSize: 13, paddingHorizontal: 20, marginBottom: 8 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   scroll: { paddingHorizontal: 20, paddingBottom: 40, gap: 12 },
-  trendChip: {
-    alignSelf: "flex-start",
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-  },
-  trendChipText: { fontSize: 13, fontWeight: "700" },
   assess: {
     borderRadius: RADIUS,
     minHeight: 50,
@@ -632,9 +604,7 @@ const styles = StyleSheet.create({
   },
   rowDate: { fontSize: 14, fontWeight: "600", flexShrink: 1 },
   rowScore: { fontSize: 15, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  rowMeta: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
-  deltaChip: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
-  deltaChipText: { fontSize: 11, fontWeight: "700" },
+  rowMeta: { fontSize: 12, lineHeight: 16 },
   rowSummary: { fontSize: 13, lineHeight: 18 },
   emptyBody: { fontSize: 13, lineHeight: 19 },
   undoWalk: {

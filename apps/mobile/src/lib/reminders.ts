@@ -15,32 +15,10 @@ export const REMINDER_INTERVALS: Record<ReminderInterval, { label: string; days:
   "1m": { label: "in 1 month", days: 30 },
 };
 
-/**
- * #3 north-star loop — the re-check interval DERIVED from how the plant is
- * doing, offered as the default on the diagnosis screen. A plant doing badly
- * (low score, or trending worse) gets a sooner nudge; the metric this app is
- * named for needs a second assessment, and nothing used to produce one.
- */
-export function suggestedReminderInterval(
-  score: number,
-  delta: "better" | "same" | "worse" | "unknown" | null,
-): ReminderInterval {
-  if (score < 40 || delta === "worse") return "1w";
-  if (score < 70 || delta === "same") return "2w";
-  return "1m";
-}
-
-/** The WHY behind the derived interval, said in the user's terms — without it
- * the derivation is invisible and "in 1 week" reads as an arbitrary default
- * (designer finding). Branches mirror suggestedReminderInterval exactly. */
-export function reminderRationale(
-  score: number,
-  delta: "better" | "same" | "worse" | "unknown" | null,
-): string {
-  if (delta === "worse") return "Sooner, because it's worse than last time.";
-  if (score < 40) return "Sooner, because today's score is Poor.";
-  if (score < 70 || delta === "same") return "Two weeks is enough to see a trend.";
-  return "It's doing well — a month is fine.";
+/** A suggested check-in, not a prediction of when a treatment will work. */
+export function suggestedReminderInterval(score: number): ReminderInterval {
+  if (score < 40) return "1w";
+  return score < 70 ? "2w" : "1m";
 }
 
 export function reminderDate(from: Date, interval: ReminderInterval): Date {
@@ -50,7 +28,7 @@ export function reminderDate(from: Date, interval: ReminderInterval): Date {
 export function reminderContent(plantName: string): { title: string; body: string } {
   return {
     title: `${plantName} is due for a check`,
-    body: "Snap a quick photo to see how it's doing.",
+    body: "Check the same area in similar light. What changed?",
   };
 }
 
@@ -163,7 +141,7 @@ export async function scheduleReminder(
 
 /** F39 (D-W10): the summary's one bulk "Remind me to re-check these N plants"
  * — one re-check per plant that got a score this walk, at the interval its
- * score and trend suggest (the same derivation the diagnosis screen offers).
+ * photo estimate suggests (the same derivation the diagnosis screen offers).
  * The runner itself never schedules anything; the screen calls
  * scheduleReminder per entry, which replaces rather than stacks. */
 export function batchReminderPlan(
@@ -172,7 +150,7 @@ export function batchReminderPlan(
   return rows.flatMap((row) =>
     row.latestScore === null
       ? []
-      : [{ plantId: row.plantId, plantName: row.plantName, interval: suggestedReminderInterval(row.latestScore, row.delta) }],
+      : [{ plantId: row.plantId, plantName: row.plantName, interval: suggestedReminderInterval(row.latestScore) }],
   );
 }
 

@@ -41,7 +41,7 @@ import { useTheme } from "../lib/theme-io";
 const SAVE_LATER_ERROR = "Couldn't save that photo. Please try again.";
 
 interface Props {
-  photo: PreparedPhoto;
+  photo: PreparedPhoto & { takenAt: string | null };
   /** Null = F35 snap-first: no plant yet — diagnose, then the AI-drafted
    * new-plant sheet creates one before anything persists. */
   plantId: string | null;
@@ -125,7 +125,7 @@ export function ReviewScreen({
       // #4 — the plant's own record, folded into the diagnosis prompt so the
       // model ranks causes with triage pre-answered (empty for snap-first).
       const context = plantId ? await loadDiagnosisContext(plantId) : "";
-      const deps = buildAssessDeps(localEngine, { width: photo.width, height: photo.height }, context);
+      const deps = buildAssessDeps(localEngine, { width: photo.width, height: photo.height }, context, { takenAt: photo.takenAt ?? undefined });
       if (plantId === null) {
         // F35 snap-first: diagnose only — nothing is saved until the user
         // confirms the AI-drafted plant in the sheet.
@@ -167,7 +167,7 @@ export function ReviewScreen({
       setPhase(null);
       setSlow(false);
     }
-  }, [localEngine, onAssessed, photo.height, photo.uri, photo.width, plantId, savedUri]);
+  }, [localEngine, onAssessed, photo.height, photo.takenAt, photo.uri, photo.width, plantId, savedUri]);
 
   const saveForLater = useCallback(async () => {
     if (!onSaveForLater || inFlightRef.current) return;
@@ -195,7 +195,7 @@ export function ReviewScreen({
         const assessmentId = await persistDeferredAssessment(
           // No prompt context here: the diagnosis already exists, only the
           // photo copy and the row are written.
-          buildAssessDeps(localEngine, { width: photo.width, height: photo.height }, ""),
+          buildAssessDeps(localEngine, { width: photo.width, height: photo.height }, "", { takenAt: photo.takenAt ?? undefined }),
           { plantId: newPlantId, photoUri: photo.uri, diagnosis: deferred.diagnosis, raw: deferred.raw },
           { onPhase: setPhase, onPhotoSaved: (u) => { localUri = u; } },
         );
@@ -213,7 +213,7 @@ export function ReviewScreen({
         setPhase(null);
       }
     },
-    [deferred, localEngine, onAssessed, photo.height, photo.uri, photo.width],
+    [deferred, localEngine, onAssessed, photo.height, photo.takenAt, photo.uri, photo.width],
   );
 
   return (

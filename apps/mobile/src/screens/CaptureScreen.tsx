@@ -22,6 +22,7 @@ import type { AssessedResult } from "../lib/assess";
 import { preselectedPlantId } from "../lib/capture-modes";
 import { loadSnapTipsSeen, markSnapTipsSeen } from "../lib/capture-modes-io";
 import { downscalePhoto, type PreparedPhoto } from "../lib/photo-io";
+import { takenAtFromAsset } from "../lib/photo-import";
 import { MAX_IMPORT, type AssignEvidence, type QueuedPhoto } from "../lib/photo-queue";
 import {
   enqueueWalkShot,
@@ -113,7 +114,10 @@ export function CaptureScreen({ onClose, onAssessed, initialPlantId, scanTarget,
   const [plantsError, setPlantsError] = useState(false);
   const [selectedPlantId, setSelectedPlantId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [photo, setPhoto] = useState<PreparedPhoto | null>(null);
+  const [photo, setPhoto] = useState<(PreparedPhoto & {
+    source: "camera" | "gallery";
+    takenAt: string | null;
+  }) | null>(null);
   const [result, setResult] = useState<AssessedResult | null>(null);
   /** F35: the plant created by the deferred (snap-first) flow. */
   const [savedPlant, setSavedPlant] = useState<{ id: string; name: string } | null>(null);
@@ -346,11 +350,11 @@ export function CaptureScreen({ onClose, onAssessed, initialPlantId, scanTarget,
   /** Downscale into the review photo. True when the copy exists (the caller
    * may then drop its own original); the user sees only the generic error. */
   const prepare = useCallback(
-    async (uri: string, width: number, height: number): Promise<boolean> => {
+    async (uri: string, width: number, height: number, capture: { source: "camera" | "gallery"; takenAt: string | null }): Promise<boolean> => {
       setBusy(true);
       setError(null);
       try {
-        setPhoto(await downscalePhoto(uri, { width, height }));
+        setPhoto({ ...await downscalePhoto(uri, { width, height }), ...capture });
         return true;
       } catch (e) {
         console.error("[CaptureScreen] downscale failed:", (e as Error).message);
@@ -372,7 +376,7 @@ export function CaptureScreen({ onClose, onAssessed, initialPlantId, scanTarget,
     try {
       const shot = await camera.takePictureAsync({ quality: 1 });
       if (!shot) throw new Error("no picture returned");
-      if (await prepare(shot.uri, shot.width, shot.height)) {
+      if (await prepare(shot.uri, shot.width, shot.height, { source: "camera", takenAt: new Date().toISOString() })) {
         // The downscaled copy is what the flow uses from here; the full-res
         // original is cache weight nothing reads again. Best-effort.
         try {
@@ -407,7 +411,9 @@ export function CaptureScreen({ onClose, onAssessed, initialPlantId, scanTarget,
         // One photo: today's single-shot flow, unchanged.
         setImporting(null);
         const asset = result.assets[0];
-        await prepare(asset.uri, asset.width, asset.height);
+        await prepare(asset.uri, asset.width, asset.height, {
+          source: "gallery", takenAt: takenAtFromAsset(asset, new Date().toISOString()),
+        });
         return;
       }
       // Several (or walk mode): each becomes durable before the next starts
@@ -460,8 +466,8 @@ export function CaptureScreen({ onClose, onAssessed, initialPlantId, scanTarget,
       plantId: selectedPlant?.id ?? null,
       evidence: selectedPlant ? "user" : "none",
       walkId,
-      source: "camera",
-      takenAt: new Date().toISOString(),
+      source: photo.source,
+      takenAt: photo.takenAt,
     });
     setPhoto(null);
     setSavedNotice(SAVED_LATER_NOTICE);

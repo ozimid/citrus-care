@@ -11,8 +11,9 @@ import { Paths } from "expo-file-system";
 import type { AssessmentDiagnosis } from "@citrus/shared";
 import {
   comparisonAnchor,
+  latestAssessmentId,
   upsertAssessment,
-  withComputedComparison,
+  photoOnly,
   type StoredAssessment,
 } from "./assessment-store";
 import { loadAssessmentStore, saveAssessmentStore } from "./assessment-store-io";
@@ -94,8 +95,9 @@ export interface PersistLocalAssessmentInput {
   raw: string;
 }
 
-/** Batch (F39) knobs. Omitted = the single-shot behaviour, byte-identical. */
+/** Capture metadata and optional walk settings. */
 export interface PersistOptions {
+  modelId: ModelId;
   /** Compare against the newest assessment made BEFORE this ISO instant instead
    * of the newest overall — a walk's per-plant anchor (D-W6), so two angles of
    * the same tree minutes apart never read "Worse" against each other. */
@@ -112,19 +114,14 @@ export interface PersistOptions {
   walkId?: string;
 }
 
-/** Insert an on-device diagnosis into the local assessment store (D-17). The
- * comparison anchor (newest existing assessment, or the newest before
- * `compareBeforeIso`) drives the deterministic better/same/worse delta injected
- * here so the timeline trend survives without a model-emitted comparison.
- * Best-effort cover update. Throws on a store write failure (the assess flow
- * surfaces it as a retryable error). */
+/** Keep a history link for provenance, never a verdict from two independent scores. */
 export async function persistLocalAssessment(
   input: PersistLocalAssessmentInput,
-  options?: PersistOptions,
+  options: PersistOptions,
 ): Promise<string> {
   const store = await loadAssessmentStore();
-  const previous = comparisonAnchor(store, input.plantId, options?.compareBeforeIso);
-  const diagnosis = withComputedComparison(input.diagnosis, previous?.diagnosis.health_score ?? null);
+  const previous = comparisonAnchor(store, input.plantId, options.compareBeforeIso ?? options.takenAt);
+  const diagnosis = photoOnly(input.diagnosis);
 
   const assessment: StoredAssessment = {
     id: newLocalId(Date.now(), Math.random()),
@@ -133,14 +130,15 @@ export async function persistLocalAssessment(
     diagnosis,
     comparedToId: previous?.id ?? null,
     engine: "on-device",
-    // Only ever present on a walk's row: a single-shot record stays byte-identical.
-    ...(options?.takenAt !== undefined ? { takenAt: options.takenAt } : {}),
-    ...(options?.walkId !== undefined ? { walkId: options.walkId } : {}),
+    modelId: options.modelId,
+    ...(options.takenAt !== undefined ? { takenAt: options.takenAt } : {}),
+    ...(options.walkId !== undefined ? { walkId: options.walkId } : {}),
   };
-  await saveAssessmentStore(upsertAssessment(store, assessment));
+  const next = upsertAssessment(store, assessment);
+  await saveAssessmentStore(next);
 
   // A missed cover only costs a thumbnail — never fail the assessment for it.
-  if (options?.updateCover !== false) {
+  if (options.updateCover !== false && latestAssessmentId(next, input.plantId) === assessment.id) {
     try {
       await setPlantCover(input.plantId, assessment.id);
     } catch (e) {

@@ -7,6 +7,7 @@
 // dropped, never thrown. IO wiring is the thin assessment-store-io.ts.
 
 import type { AssessmentDiagnosis } from "@citrus/shared";
+import type { ModelId } from "./model-catalogue";
 import { isSafeRecordId, newestFirst } from "./local-id";
 
 /** On-device assessment record. `engine` is always "on-device" now — there is
@@ -17,11 +18,10 @@ export interface StoredAssessment {
   plantId: string;
   /** ISO timestamp of the analysis — when this row was written. */
   createdAt: string;
-  /** F39 Phase 5 (D-W14): when the PHOTO was taken (ISO), for a walk photo
-   * that knew it (EXIF, or the in-app shutter). Absent for a single-shot
-   * assessment, where the analysis follows the photo within a minute. Every
-   * "newest" / "before" question reads effectiveTime(), never this directly. */
+  /** Omitted when capture time is unknown, including old single-photo assessments. */
   takenAt?: string;
+  /** Absent for assessments saved before model provenance was recorded. */
+  modelId?: ModelId;
   /** F39 Phase 6b: the walk this row landed in, so "Undo this walk" can take
    * back exactly its assessments. Absent for a single-shot assessment. */
   walkId?: string;
@@ -133,7 +133,7 @@ export function removeAssessment(
     next[key] = {
       ...a,
       comparedToId: anchor?.id ?? null,
-      diagnosis: withComputedComparison(a.diagnosis, anchor?.diagnosis.health_score ?? null),
+      diagnosis: photoOnly(a.diagnosis),
     };
   }
   return { store: next, removed };
@@ -175,11 +175,12 @@ function isValidStoredAssessment(value: unknown): value is StoredAssessment {
 
 /** The Phase 5 / 6b fields are optional AND repairable: a takenAt that is not
  * a string, or a walkId that is not a safe record id (D-W16 — it is compared
- * against ids the app minted), is dropped and the assessment kept. Returns the
- * same object when nothing needs repair. */
+ * against ids the app minted), is dropped and the assessment kept. Only used on freshly parsed JSON. */
 function repairOptionalFields(a: StoredAssessment): StoredAssessment {
   const takenAtOk = a.takenAt === undefined || typeof a.takenAt === "string";
   const walkIdOk = a.walkId === undefined || isSafeRecordId(a.walkId);
+  a.diagnosis = photoOnly(a.diagnosis);
+  if (a.modelId !== "lfm2-5-vl-450m" && a.modelId !== "gemma4-e2b") delete a.modelId;
   if (takenAtOk && walkIdOk) return a;
   const { takenAt, walkId, ...rest } = a;
   return {
@@ -211,42 +212,10 @@ export function serializeAssessmentStore(store: AssessmentStore): string {
   return JSON.stringify(store);
 }
 
-// ---- Deterministic trend (D-17) ----
-
-/** Score change within ±this is "same" — noise, not a real trend. */
-export const COMPARISON_SAME_BAND = 5;
-
-export type Delta = "better" | "same" | "worse";
-
-/** better/same/worse from the previous vs current health score. */
-export function deltaFromScores(previous: number, current: number): Delta {
-  const change = current - previous;
-  if (change >= COMPARISON_SAME_BAND) return "better";
-  if (change <= -COMPARISON_SAME_BAND) return "worse";
-  return "same";
-}
-
-function comparisonNote(previous: number, current: number, delta: Delta): string {
-  if (delta === "better") return `Health rose from ${previous} to ${current}.`;
-  if (delta === "worse") return `Health fell from ${previous} to ${current}.`;
-  return `Health held around ${current}.`;
-}
-
-/** The on-device model is stateless per photo and emits no `comparison`, so we
- * compute one from the two scores. A first assessment (no previous score) gets
- * NO comparison — that is what makes the timeline read "First". */
-export function withComputedComparison(
-  diagnosis: AssessmentDiagnosis,
-  previousScore: number | null,
-): AssessmentDiagnosis {
-  if (previousScore === null) {
-    if (diagnosis.comparison === undefined) return diagnosis;
-    const { comparison: _stray, ...rest } = diagnosis;
-    return rest;
-  }
-  const delta = deltaFromScores(previousScore, diagnosis.health_score);
-  return {
-    ...diagnosis,
-    comparison: { delta, notes: comparisonNote(previousScore, diagnosis.health_score, delta) },
-  };
+/** Neither the old score heuristic nor a single-photo model can establish change.
+ * Keep the original assessment and its photo, not the inferred verdict. */
+export function photoOnly(diagnosis: AssessmentDiagnosis): AssessmentDiagnosis {
+  if (diagnosis.comparison === undefined) return diagnosis;
+  const { comparison: _discard, ...photo } = diagnosis;
+  return photo;
 }
