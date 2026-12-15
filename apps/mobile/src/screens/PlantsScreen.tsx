@@ -1,4 +1,4 @@
-import { Check, Droplet, MapPinned, Plus, Sprout, TriangleAlert } from "lucide-react-native";
+import { Check, ClipboardList, Droplet, MapPinned, Plus, Sprout, TriangleAlert } from "lucide-react-native";
 import { IconLabel } from "../components/IconLabel";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -330,11 +330,12 @@ function PlantCard({
   onViewPhoto: () => void;
 }) {
   const tag = item.tag ?? null;
+  const checkDue = item.checkAt !== undefined && item.checkAt <= Date.now();
   const amber = bandColor("fair", scheme);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Open ${item.name}${tag ? `, number ${tag}` : ""}${showZone && item.zone ? `, zone ${item.zone}` : ""}${needsWater ? ", needs water" : ""}${tagMissing ? ", tag missing" : ""}`}
+      accessibilityLabel={`Open ${item.name}${tag ? `, number ${tag}` : ""}${showZone && item.zone ? `, zone ${item.zone}` : ""}${needsWater ? ", needs water" : ""}${tagMissing ? ", tag missing" : ""}${checkDue ? ", follow-up due" : ""}`}
       onPress={onPress}
       style={[styles.card, { backgroundColor: t.card, borderColor: t.border }]}
     >
@@ -383,6 +384,9 @@ function PlantCard({
           </Text>
         ) : null}
         <View style={styles.chipRow}>
+          {checkDue ? (
+            <IconLabel icon={ClipboardList} size={13} style={[styles.trendChipText, { color: t.green }]}>Follow-up due</IconLabel>
+          ) : null}
           {needsWater ? (
             <View style={[styles.trendChip, { backgroundColor: t.green + "22" }]}>
               <IconLabel icon={Droplet} size={13} style={[styles.trendChipText, { color: t.green }]}>Needs water</IconLabel>

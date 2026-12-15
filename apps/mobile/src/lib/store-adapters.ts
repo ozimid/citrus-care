@@ -5,6 +5,7 @@
 // their ~500 lines of passing tests — stay verbatim, and only these thin,
 // tested reshapers are new.
 
+import { nextCheck } from "./care-log";
 import type { AssessmentScoreRow, PlantRow } from "./plants";
 import type { PlantDetailRow, TimelineRow } from "./plant-detail";
 import { byEffectiveTimeDesc, effectiveTime, type StoredAssessment } from "./assessment-store";
@@ -41,6 +42,7 @@ export function plantRowsFromStore(plants: StoredPlant[], assessments: StoredAss
     zip_code: plant.zip_code,
     cover_assessment_id: plant.cover_assessment_id,
     care_profile: plant.care_profile,
+    ...(plant.careLog ? { checkAt: nextCheck(plant.careLog) } : {}),
     created_at: plant.created_at,
     assessments: byPlant.get(plant.id) ?? [],
     // F39 (D-W4): defaults for pre-F39 plants, so the mapper sees one shape.
@@ -69,6 +71,7 @@ export function plantDetailRowFromStore(
     location: plant.location,
     zip_code: plant.zip_code,
     care_profile: plant.care_profile,
+    ...(plant.careLog ? { careLog: plant.careLog } : {}),
     created_at: plant.created_at,
     // F39 (D-W4): everything PlantTagsCard shows and edits.
     tag: plant.tag ?? null,

@@ -21,6 +21,7 @@ import { PendingPhotosStrip } from "../components/PendingPhotosStrip";
 import { QuarantineCard } from "../components/QuarantineCard";
 import { PlantInfoCard } from "../components/PlantInfoCard";
 import { PlantTagsCard } from "../components/PlantTagsCard";
+import { CareLog } from "../components/CareLog";
 import { PlantToolsCard } from "../components/PlantToolsCard";
 import { HealthRing } from "../components/HealthRing";
 import { WateringCard } from "../components/WateringCard";
@@ -300,6 +301,11 @@ export function PlantDetailScreen({ plantId, onClose, onChanged }: Props) {
               {timeline.length === 0 ? "Assess now" : "Assess this plant"}
             </IconLabel>
           </Pressable>
+
+          <CareLog plantId={plant.id} entries={plant.careLog ?? []} onChanged={() => {
+            load();
+            onChanged();
+          }} />
 
           {/* F38 + F23 — the two per-plant on-device tools (ask / prune). */}
           <PlantToolsCard plant={plant} t={t} onChanged={load} />

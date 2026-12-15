@@ -4,6 +4,7 @@
 // Photos are local-only (D-16): entries join to on-phone uris through the
 // photo-store index; entries without a local photo render a placeholder.
 
+import type { CareEntry } from "./care-log";
 import {
   assessmentDiagnosisSchema,
   assessmentSubjectSchema,
@@ -23,6 +24,7 @@ export type PlantDetailRow = Pick<
 > & {
   /** F20 jsonb — untrusted until parseStoredCareProfile validates it. */
   care_profile?: unknown;
+  careLog?: CareEntry[];
   /** F39 (D-W4): the human tag, bound-code digests, tag photo basename and
    * lost-tag flag — what PlantTagsCard reads; edited only through plants-io. */
   tag?: string | null;

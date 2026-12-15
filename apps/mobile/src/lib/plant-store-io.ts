@@ -5,6 +5,7 @@
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { CareProfile } from "@citrus/shared";
+import { changeCareLog, type CareChange } from "./care-log";
 import { isSafeBasename } from "./local-id";
 import {
   PLANT_STORAGE_KEY,
@@ -32,6 +33,14 @@ export async function savePlantStore(store: PlantStore): Promise<void> {
 
 export async function putPlant(plant: StoredPlant): Promise<void> {
   await savePlantStore(upsertPlant(await loadPlantStore(), plant));
+}
+
+export async function saveCareChange(plantId: string, change: CareChange): Promise<void> {
+  const store = await loadPlantStore();
+  const plant = getPlant(store, plantId);
+  if (!plant) throw new Error("Plant not found");
+  const careLog = changeCareLog(plant.careLog ?? [], change, new Date().toISOString());
+  await savePlantStore(upsertPlant(store, { ...plant, careLog }));
 }
 
 export async function deletePlantRecord(plantId: string): Promise<void> {

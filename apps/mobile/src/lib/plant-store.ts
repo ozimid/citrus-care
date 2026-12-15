@@ -6,6 +6,7 @@
 // list/detail mappers already consume, so those mappers stay verbatim.
 
 import type { CareProfile } from "@citrus/shared";
+import { parseCareLog, type CareEntry } from "./care-log";
 import { isSafeBasename, isSafeRecordId } from "./local-id";
 import { MAX_CODES_PER_PLANT, isCodeDigest, normalizeTag } from "./plant-tags";
 
@@ -23,6 +24,7 @@ export interface StoredPlant {
   zip_code: string | null;
   cover_assessment_id: string | null;
   care_profile: CareProfile | null;
+  careLog?: CareEntry[];
   created_at: string;
   // F39 Garden Walk (D-W4) — two identifiers, both optional so every plant
   // written before F39 keeps parsing byte-for-byte. Absent means "never set".
@@ -130,6 +132,7 @@ export function isWalkOrder(value: unknown): value is number {
 function repairIdentifiers(plant: StoredPlant): StoredPlant {
   const raw: Record<string, unknown> = { ...plant };
   const out: StoredPlant = { ...plant };
+  if ("careLog" in raw) out.careLog = parseCareLog(raw.careLog);
   if ("tag" in raw) out.tag = normalizeTag(raw.tag);
   if ("codes" in raw) out.codes = repairCodes(raw.codes);
   if ("tag_photo" in raw) out.tag_photo = isSafeBasename(raw.tag_photo) ? raw.tag_photo : null;

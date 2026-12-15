@@ -26,6 +26,7 @@ export type PlantRow = Pick<
   cover_assessment_id?: string | null;
   /** jsonb from Postgres — untrusted until parseStoredCareProfile validates it. */
   care_profile?: unknown;
+  checkAt?: number;
   assessments?: AssessmentScoreRow[] | null;
   /** F39 (D-W4): the human tag, the bound-code digests, the lost-tag flag. */
   tag?: string | null;
@@ -37,6 +38,7 @@ export type PlantRow = Pick<
 };
 
 export interface PlantListItem {
+  checkAt?: number;
   id: string;
   name: string;
   /** Pack selection (Today card's prune-window check) needs the real
@@ -123,6 +125,7 @@ export function mapPlantRows(rows: PlantRow[] | null | undefined): PlantListItem
     // Stored jsonb is untrusted: a profile that no longer parses means "no
     // watering guidance for this plant", never bad math on a bad baseline.
     careProfile: parseStoredCareProfile(row.care_profile),
+    ...(row.checkAt !== undefined ? { checkAt: row.checkAt } : {}),
     lastAssessedAt: latestAssessedAt(row.assessments),
     coverAssessmentId: row.cover_assessment_id ?? null,
     coverUri: null,
