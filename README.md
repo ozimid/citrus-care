@@ -2,9 +2,11 @@
 
 [![CI](https://github.com/ozimid/citrus-care/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ozimid/citrus-care/actions/workflows/ci.yml)
 
-**Photo-driven plant care that runs entirely on your phone.** Snap a leaf, a whole plant, or a pruning cut in the Android app; an AI model running **on the device** returns a structured diagnosis (health score, symptoms, likely causes, ranked care steps); every plant gets a timeline, and re-assessment shows better / same / worse. Weather-aware watering guidance included.
+**Photo-driven plant care that runs entirely on your phone.** Snap a leaf, a whole plant, or a pruning cut in the Android app; an AI model running **on the device** suggests possible causes and care steps from that photo. Each plant has a local timeline. Weather-aware watering guidance included.
 
 **Android:** [Download the latest signed APK](https://github.com/ozimid/citrus-care/releases/latest/download/citrus-care.apk) · [Release notes](https://github.com/ozimid/citrus-care/releases/latest) · [Website](https://citruscare.net)
+
+**Unreleased Android preview (v0.2.7):** The care log records what you did and what you later observed. AI photo scores are estimates, not a recovery metric. See the [validation pilot](docs/research/care-pilot.md). The public download remains v0.2.6.
 
 ## What's new in [v0.2.6](https://github.com/ozimid/citrus-care/releases/tag/v0.2.6)
 
