@@ -7,11 +7,11 @@ user-initiated Android update checks and downloads. No plant records or photos a
 ## What it does
 
 - **Assess** — snap a leaf, a whole plant or a pruning cut; the selected on-device model returns a
-  photo estimate, possible symptoms, causes and suggested actions. In the v0.2.7 preview, score
+  photo estimate, possible symptoms, causes and suggested actions. Starting with v0.2.7, score
   changes no longer produce recovery verdicts, even for imported history. A visual comparison
   needs distinct local photos of the same subject category, known capture times at least a day
   apart, and different walks if both came from Garden Walk. It cannot identify the same leaf.
-- **Care log (v0.2.7 preview)** — Plants > plant > Care log. Save an action, then record a
+- **Care log (v0.2.7)** — Plants > plant > Care log. Save an action, then record a
   separate observation (including "Not sure"). Pending actions show a seven-day check-in on
   the plant list. The cue is local, not a push notification. Notes are part of the plant in
   manual backups; a restore does not overwrite existing plants. See the

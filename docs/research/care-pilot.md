@@ -1,6 +1,6 @@
 # Citrus Care: does the advice help?
 
-**Status: protocol only. No participants or expert results yet.** The proposed
+**Status: protocol only. No participants or expert results yet.**
 Android v0.2.7 changes how the app records evidence. It does not establish
 diagnostic accuracy or prove that an action helped.
 

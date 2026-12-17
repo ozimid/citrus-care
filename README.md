@@ -6,9 +6,13 @@
 
 **Android:** [Download the latest signed APK](https://github.com/ozimid/citrus-care/releases/latest/download/citrus-care.apk) · [Release notes](https://github.com/ozimid/citrus-care/releases/latest) · [Website](https://citruscare.net)
 
-**Unreleased Android preview (v0.2.7):** The care log records what you did and what you later observed. AI photo scores are estimates, not a recovery metric. See the [validation pilot](docs/research/care-pilot.md). The public download remains v0.2.6.
+## What's new in [v0.2.7](https://github.com/ozimid/citrus-care/releases/tag/v0.2.7)
 
-## What's new in [v0.2.6](https://github.com/ozimid/citrus-care/releases/tag/v0.2.6)
+Open **Plants > your plant > Care log** to record an action. After seven days, the plant list shows **Follow-up due** until you record what you observed. You can choose **Not sure**. The log works offline without an AI model and is included in manual backups.
+
+Photo scores are AI estimates. Citrus Care no longer labels a plant as improving or declining based on score changes. See the [validation pilot](docs/research/care-pilot.md) for how we plan to check the advice.
+
+## Training
 
 **Profile > Training > Citrus fertilizing** adds six offline visits to a 3D citrus tree. Decide when to feed or wait, read the practice label, and measure a dose for the pot. Mistakes give you another try. The examples are not instructions for a real product. Training needs no AI download and never changes plant records or reminders.
 
